@@ -1,0 +1,92 @@
+/* Markdown 正文的排版：与站点现有的长文阅读风格对齐。 */
+.note-prose {
+  font-size: 1rem;
+  line-height: 1.85;
+  color: var(--color-text-primary);
+}
+
+.note-prose > * + * {
+  margin-top: 1rem;
+}
+
+.note-prose h2 {
+  margin-top: 2.25rem;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.note-prose h3 {
+  margin-top: 1.75rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.note-prose a {
+  color: var(--color-accent-600);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.note-prose ul,
+.note-prose ol {
+  padding-left: 1.5rem;
+}
+
+.note-prose ul {
+  list-style: disc;
+}
+
+.note-prose ol {
+  list-style: decimal;
+}
+
+.note-prose li + li {
+  margin-top: 0.25rem;
+}
+
+.note-prose blockquote {
+  border-left: 3px solid var(--color-separator-border);
+  padding-left: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.note-prose code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.875em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--color-background-tertiary-default);
+}
+
+.note-prose pre {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  background: var(--color-background-secondary-default);
+  border: 1px solid var(--color-separator-border);
+}
+
+.note-prose pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.note-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.note-prose th,
+.note-prose td {
+  border: 1px solid var(--color-separator-border);
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+}
+
+.note-prose th {
+  background: var(--color-background-secondary-default);
+  font-weight: 600;
+}
