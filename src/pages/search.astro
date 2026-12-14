@@ -3,15 +3,21 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 ---
-<BaseLayout title="搜索 · TechLearn" description="在全部笔记中搜索。">
+<BaseLayout title="搜索 · TechLearn" description="在全部笔记中搜索。" barTitle="搜索" barSub="Pagefind 全文搜索">
   <Fragment slot="head">
     <link rel="stylesheet" href={`${base}/pagefind/pagefind-ui.css`} />
   </Fragment>
 
-  <h1 class="text-title-1-semibold text-text-primary">搜索</h1>
-  <p class="mt-2 text-body-regular text-text-secondary">输入关键词，结果来自构建时生成的 Pagefind 索引。</p>
+  <div class="space-y-4">
+    <section class="rounded-3xl bg-background-secondary-default p-6 sm:p-8">
+      <h1 class="text-display-4-semibold text-text-primary">搜索</h1>
+      <p class="mt-2 max-w-xl text-body-regular text-text-secondary">
+        输入关键词，结果来自构建时生成的 Pagefind 索引。
+      </p>
+    </section>
 
-  <div id="search" class="mt-6" data-pagefind-ignore></div>
+    <div id="search" data-pagefind-ignore></div>
+  </div>
 
   <script is:inline src={`${base}/pagefind/pagefind-ui.js`}></script>
   <script is:inline define:vars={{ base }}>

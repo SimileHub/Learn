@@ -3,10 +3,15 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 ---
-<BaseLayout title="404 · TechLearn" description="页面不存在。">
-  <h1 class="text-title-1-semibold text-text-primary">没有找到这个页面</h1>
-  <p class="mt-2 text-body-regular text-text-secondary">链接可能过期，或者这篇笔记还没写。</p>
-  <a href={`${base}/`} class="mt-6 inline-block rounded-lg bg-background-secondary-default px-4 py-2 text-body-medium text-text-primary">
-    回到首页
-  </a>
+<BaseLayout title="404 · TechLearn" description="页面不存在。" barTitle="404">
+  <section class="rounded-3xl bg-background-secondary-default p-6 sm:p-8">
+    <h1 class="text-display-4-semibold text-text-primary">没有找到这个页面</h1>
+    <p class="mt-2 max-w-xl text-body-regular text-text-secondary">链接可能过期，或者这篇笔记还没写。</p>
+    <a
+      href={`${base}/`}
+      class="mt-6 inline-flex items-center rounded-full bg-background-tertiary-default px-4 py-2 text-body-medium text-text-primary hover:bg-background-tertiary-hover"
+    >
+      回到首页
+    </a>
+  </section>
 </BaseLayout>

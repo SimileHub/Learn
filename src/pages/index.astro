@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { categoryIds, notesOf, noteCount } from '@/lib/notes'
+import { categoryIds, notes, notesOf, noteCount } from '@/lib/notes'
 import { categoryMeta } from '@/data/categories'
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -11,30 +11,40 @@ const groups = categoryIds.map((id) => ({
   latest: notesOf(id).slice(0, 3),
 }))
 ---
-<BaseLayout title="TechLearn 笔记" description="按文件夹组织的技术笔记，新增 Markdown 文件即可多一页。">
-  <h1 class="text-title-1-semibold text-text-primary">笔记</h1>
-  <p class="mt-2 text-body-regular text-text-secondary">
-    按文件夹分组。往 <code class="rounded bg-background-secondary-default px-1.5 py-0.5 text-caption-1-medium">content/分类/名字.md</code>
-    里写内容，构建后就会多出一页。
-  </p>
+<BaseLayout title="TechLearn 笔记" description="按文件夹组织的技术笔记，新增 Markdown 文件即可多一页。" barTitle="笔记">
+  <div class="space-y-4">
+    <section class="rounded-3xl bg-background-secondary-default p-6 sm:p-8">
+      <p class="text-caption-1-semibold tracking-wide text-text-tertiary">
+        {groups.length} 个分类 · {notes.length} 篇笔记
+      </p>
+      <h1 class="mt-2 text-display-4-semibold text-text-primary">笔记</h1>
+      <p class="mt-2 max-w-xl text-body-regular text-text-secondary">
+        按文件夹分组。往
+        <code class="rounded bg-background-tertiary-default px-1.5 py-0.5 text-caption-1-medium">content/分类/名字.md</code>
+        里写内容，构建后就会多出一页。
+      </p>
+    </section>
 
-  <div class="mt-6 grid gap-4 sm:grid-cols-2">
-    {groups.map((group) => (
-      <a
-        href={`${base}/notes/${group.id}/`}
-        class="rounded-2xl border border-separator-border bg-background-secondary-default p-5 transition-colors hover:border-accent-400"
-      >
-        <div class="flex items-baseline justify-between gap-3">
-          <span class="text-title-3-semibold text-text-primary">{group.title}</span>
-          <span class="shrink-0 text-caption-1-regular text-text-tertiary">{group.count} 篇</span>
-        </div>
-        {group.description && <p class="mt-1 text-caption-1-regular text-text-tertiary">{group.description}</p>}
-        <ul class="mt-3 space-y-1">
-          {group.latest.map((note) => (
-            <li class="truncate text-body-regular text-text-secondary">{note.title}</li>
-          ))}
-        </ul>
-      </a>
-    ))}
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {groups.map((group) => (
+        <a
+          href={`${base}/notes/${group.id}/`}
+          class="group flex flex-col rounded-3xl bg-background-secondary-default p-5 transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        >
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="truncate text-title-3-semibold text-text-primary">{group.title}</h2>
+            <span class="shrink-0 text-caption-1-regular text-text-tertiary">{group.count} 篇</span>
+          </div>
+          {group.description && (
+            <p class="mt-1 truncate text-body-2-regular text-text-secondary">{group.description}</p>
+          )}
+          <ul class="mt-3 space-y-1">
+            {group.latest.map((note) => (
+              <li class="truncate text-body-regular text-text-secondary">{note.title}</li>
+            ))}
+          </ul>
+        </a>
+      ))}
+    </div>
   </div>
 </BaseLayout>
