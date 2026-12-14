@@ -47,6 +47,10 @@ npm run preview   # 预览构建产物
 - `src/styles/`：主题 token、排版、Markdown 正文样式；
 - `src/components/`：从旧站复制的 BoardUI 组件。
 
+## 开发规范
+
+后续开发（尤其是 AI 助手）请先读 [`AGENTS.md`](AGENTS.md)：内容 frontmatter、分类与 URL、`base` 约定、BoardUI 样式规则、Pagefind、部署与提交前检查清单都写在里面。
+
 ## 部署
 
 推送到 `main` 后由 GitHub Actions 构建并发布到 GitHub Pages：

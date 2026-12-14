@@ -1,0 +1,342 @@
+# TechLearn 笔记站 · 开发规范（AGENTS.md）
+
+本文件写给后续接手这个项目的 AI 助手和开发者。动手前先读完本文件，再读 `README.md`。
+文中「必须」「不要」是硬性约定；要改变这些约定，先和用户确认，并同步更新本文件。
+
+## 1. 项目是什么
+
+- 名称：TechLearn 笔记站（`package.json` 里叫 `techlearn-notes`）。
+- 定位：按文件夹组织的 Markdown 笔记站，静态生成、免费托管、全文搜索。
+- 线上地址：<https://similehub.github.io/learn/>，GitHub 仓库 `SimileHub/learn`，`base = /learn`。
+- 技术路线：Astro 生成静态 HTML；React 只用于需要交互的外壳组件（islands）；Tailwind v4 + 从旧站复制的 BoardUI 源码组件；Pagefind 做构建后的全文搜索。
+- 与旧站的关系：旧站 `SimileHub/techlearn`（React + Vite 的学习站）是样式和组件的来源。两站是独立仓库、独立部署，**不要跨仓库修改**，只在本仓库里维护。
+
+## 2. 技术栈与版本
+
+以 `package.json` 为准，下面是写本文件时的基线：
+
+| 依赖 | 版本 | 用途 |
+| --- | --- | --- |
+| astro | 7.5.x | 静态站点框架、文件路由、`getStaticPaths` |
+| @astrojs/react | 7.1.x | 在 Astro 里渲染 React 组件 |
+| react / react-dom | 19.3.x | 交互组件（侧栏、顶栏、主题切换） |
+| tailwindcss / @tailwindcss/vite | 4.3.x | 原子样式（**没有** `tailwind.config.js`，配置在 CSS 里） |
+| react-aria-components | 1.23.x | BoardUI 组件底层 |
+| @remixicon/react | 4.9.x | 图标 |
+| gray-matter | 4.0.x | 解析 Markdown frontmatter |
+| marked | 18.x | 构建时把 Markdown 转 HTML |
+| pagefind | 1.6.x（dev） | 构建后生成搜索索引与前端搜索 |
+| typescript | 7.x（dev） | 类型 |
+
+- Node 基线：**24**（CI 用 24，本机验证也是 24）。npm 11。
+- 不要随意升级大版本；升级后必须重新跑构建并检查本文档里的约定是否仍然成立。
+- 浏览器要求：现代浏览器。`View Transition` 主题切换动画在不支持时自动降级。
+
+## 3. 目录结构与职责
+
+```text
+Learns/
+├─ content/                     # 唯一的笔记内容源（文件夹 = 分类）
+│  ├─ react/hooks.md
+│  ├─ python/venv.md
+│  └─ typst/compile.md
+├─ public/                      # 原样复制到构建产物的文件（favicon）
+├─ src/
+│  ├─ pages/                    # 文件即路由
+│  │  ├─ index.astro            # /               分类总览
+│  │  ├─ notes/[category]/index.astro
+│  │  ├─ notes/[category]/[slug].astro
+│  │  ├─ search.astro           # 搜索页（Pagefind UI）
+│  │  └─ 404.astro
+│  ├─ layouts/BaseLayout.astro  # 外壳：字体、样式、侧栏、顶栏、滚动区
+│  ├─ lib/notes.ts              # 读 content/、解析 frontmatter、查询函数
+│  ├─ data/categories.ts        # 分类的显示名 / 排序 / 说明
+│  ├─ components/
+│  │  ├─ app/                   # 本站外壳组件：NotesSidebar、NotesTopBar
+│  │  ├─ base/                  # BoardUI 基础组件（源码复制）
+│  │  ├─ application/           # 主题切换、强调色等应用级组件
+│  │  └─ foundations/           # 方向、滚动渐隐、模板文案等
+│  ├─ styles/                   # theme.css / typography.css / globals.css / note.css
+│  └─ utils/cx.ts、directional-icon.ts
+├─ .github/workflows/pages.yml  # CI：构建并部署 GitHub Pages
+├─ astro.config.mjs             # site、base、React 集成、Tailwind 插件、@ 别名
+├─ tsconfig.json                # 继承 astro/tsconfigs/strict + @ 别名
+├─ package.json / package-lock.json
+└─ README.md / AGENTS.md
+```
+
+| 目录/文件 | 是否可以手改 | 说明 |
+| --- | --- | --- |
+| `content/` | 是 | 内容的唯一来源 |
+| `src/**` | 是 | 页面、组件、样式、逻辑 |
+| `public/` | 是 | 静态资源，原样复制 |
+| `dist/` | **否** | 构建产物，被 `.gitignore` 忽略，由 `npm run build` 生成 |
+| `.astro/` | **否** | Astro 生成的类型与缓存，被忽略 |
+| `node_modules/` | **否** | 依赖目录，不提交 |
+| `.github/workflows/pages.yml` | 谨慎 | 部署流程；非必要不改 |
+
+## 4. 架构与数据流
+
+**构建时（`npm run build`）**
+
+```text
+content/**/*.md
+  → src/lib/notes.ts 的 import.meta.glob（eager）+ gray-matter
+  → notes 数组（title/date/slug/order/tags/body）
+  → 各页面 getStaticPaths 生成路由
+  → marked 把 article 正文转 HTML
+  → Astro 输出 dist/**/*.html
+  → pagefind --site dist --force-language zh 生成 dist/pagefind/
+```
+
+**运行时**
+
+- 没有后端、没有数据库、没有用户系统。
+- 搜索：Pagefind 在浏览器里查询静态索引；`file://` 打开时搜索不可用，页面本身可读。
+- 主题偏好：`localStorage` 的 `boardui:theme`（`ThemeToggle` 组件读写）；在 `BaseLayout` 的 `<head>` 里有一段内联脚本提前加 `.dark`，避免首屏闪烁，**不要删**。
+- React 只在水合的外壳组件里运行；文章正文是构建时生成的静态 HTML。
+
+## 5. 内容规范（最重要）
+
+### 5.1 位置与路由
+
+- 笔记放在 `content/<分类>/<文件名>.md`。
+- 一级文件夹就是分类；支持多级（`content/react/advanced/hooks.md` → 分类 `react/advanced`），但建议最多两层。
+- 文章 URL：`/notes/<category>/<slug>/`。
+- `slug` 默认取文件名（去掉 `.md`），可以在 frontmatter 里用 `slug` 覆盖。
+
+### 5.2 frontmatter
+
+```markdown
+---
+title: useEffect 的依赖数组
+date: '2026-12-14'
+summary: 一句话简介
+tags: [react, hooks]
+order: 1
+---
+
+正文……
+```
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `title` | 建议必填 | 文章标题；缺省用文件名 |
+| `date` | 建议 | 用带引号的 `'YYYY-MM-DD'`；不写也可以（不显示日期） |
+| `summary` | 建议 | 列表和文章头部显示的一句话简介 |
+| `tags` | 否 | 字符串数组；目前只展示，不参与筛选 |
+| `order` | 否 | 同分类内排序，数字越小越靠前（默认 0） |
+| `slug` | 否 | 覆盖 URL 里的最后一段 |
+
+### 5.3 硬性规则
+
+1. **只改 `content/` 里的文件，不手改 `dist/`、`.astro/`、`src/lib/notes.ts` 里解析出来的常量**。
+2. 文件名用**英文小写 + 连字符**；中文标题写在 `title` 里。不要用空格。
+3. 同一分类内 `slug` 必须唯一（不同分类可以同名）。
+4. `date` 必须带引号写成字符串，避免 YAML 把日期解析成 Date（解析代码兼容了两种，但带引号是规范）。
+5. 正文标题从 `##` 开始：页面模板已经渲染了 `h1`（`title`），正文里再写 `#` 会出现两个一级标题。
+6. 不要在 Markdown 里写 `<script>`；不要把内容做成需要客户端渲染的格式（Pagefind 只索引构建后的 HTML）。
+7. **不要改已有分类文件夹名或已有 `slug`**，那会改变 URL；除非用户明确要求，并同步更新 `src/data/categories.ts`、README、本文档。
+8. 新增内容后用 `npm run dev` 或 `npm run build` 验证；不要只写文件就宣告完成。
+
+### 5.4 新增分类
+
+1. 新建文件夹：`content/rust/`，放第一篇 `.md`；
+2. 可选：在 `src/data/categories.ts` 里登记 `title`（显示名）、`order`（排序）、`description`、`accent`；
+3. 不登记也能工作：标题会退回文件夹名，`order` 默认 50；
+4. 分类显示名用中文时，`title` 写中文，文件夹名保持英文。
+
+## 6. 页面与路由规范
+
+| 路由 | 文件 | 说明 |
+| --- | --- | --- |
+| `/` | `src/pages/index.astro` | 分类总览 |
+| `/notes/<category>/` | `src/pages/notes/[category]/index.astro` | 分类下的文章列表（`getStaticPaths` 遍历 `categoryIds`） |
+| `/notes/<category>/<slug>/` | `src/pages/notes/[category]/[slug].astro` | 文章 |
+| `/search/` | `src/pages/search.astro` | Pagefind 搜索页 |
+| 其它 | `src/pages/404.astro` | 404 |
+
+### 6.1 base 与链接（常见错误来源）
+
+- 站点部署在子路径 `/learn/` 下，**所有内部链接必须带 base**：
+
+```astro
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+<a href={`${base}/notes/${category}/`}>…</a>
+```
+
+- **不要硬编码 `/learn`**，也不要用相对当前路径的 `../` 拼链接。
+- 链接以 `/` 结尾（与 Astro 的目录式路由一致）。
+- 图片等静态资源：放 `public/`，用 `${base}/文件名` 引用。
+
+### 6.2 新增页面
+
+1. 在 `src/pages/` 新建 `.astro` 文件，文件名即路由（小写，目录用 `[param]` 表示动态段）；
+2. 用 `BaseLayout` 包裹，传入：`title`（浏览器标题）、`description`、`barTitle`（顶栏主标题）、`barSub`（顶栏副标题）、`activeCategory`（侧栏高亮）；
+3. 动态路由在页面 frontmatter 里 `export function getStaticPaths()`；
+4. 数据一律通过 `src/lib/notes.ts` 的导出（`notes`、`notesOf`、`noteCount`、`categoryIds`、`findNote`）获取，**不要在页面里再写 `import.meta.glob`**。
+
+### 6.3 BaseLayout 属性
+
+| 属性 | 默认 | 用途 |
+| --- | --- | --- |
+| `title` | `TechLearn` | `<title>` |
+| `description` | 一句默认描述 | `<meta name="description">` |
+| `barTitle` | `笔记` | 顶栏主标题 |
+| `barSub` | 自动生成「N 个分类 · 共 M 篇」 | 顶栏副标题 |
+| `activeCategory` | 无 | 侧栏当前分类高亮 |
+
+## 7. 组件与样式规范（BoardUI）
+
+### 7.1 组件来源
+
+- `src/components/base|application|foundations` 是从 BoardUI 以源码形式复制来的组件。**不要为了「看起来更顺眼」去改它们**；缺组件时优先用 `npx boardui@latest add <name>` 或从旧站 `SimileHub/techlearn` 的 `site/src/components/` 复制，并保持同名同路径。
+- 业务外壳只有两个：`src/components/app/NotesSidebar.tsx`、`NotesTopBar.tsx`。需要改导航、侧栏、顶栏时改这两个，不要再造第三套。
+- 页面模板（首页、列表、文章、搜索、404）在 `src/pages/`，用 Astro 语法写；只有交互控件用 React 组件，并在 Astro 标签上写 `client:load`（如 `NotesSidebar`、`NotesTopBar`、`ThemeToggle`）。
+- **不要把文章正文、列表塞进 React 组件**；那会破坏静态 HTML 与 Pagefind 索引。
+
+### 7.2 颜色与排版
+
+- 只用语义 token：`text-text-primary/secondary/tertiary`、`bg-background-primary-default`、`bg-background-secondary-default`、`bg-background-tertiary-default`、`border-border-button-default`、`border-separator-border`、`bg-accent-500/600`、`text-accent-600`、`text-foreground-icon-secondary` 等。
+- 不写 hex 或 Tailwind 调色板类（`text-gray-500`、`bg-blue-600`）。分类配置里的 `accent` 是数据，不是样式。
+- 文字只用组合工具类：`text-title-3-semibold`、`text-body-medium`、`text-body-regular`、`text-caption-1-regular`、`text-display-4-semibold` 等。不要自己叠 `text-sm font-medium leading-5`。
+- **新增 `text-*` 样式必须同步登记到 `src/utils/cx.ts`**：`tailwind-merge` 不认识自定义的文字工具类，会把它当颜色类删掉。
+- 类名合并用 `cx()`；组件内条件类名都用它。
+- 圆角：卡片/面板 `rounded-3xl`；输入框、菜单行 `rounded-md` 到 `rounded-xl`；胶囊 `rounded-full`。
+- 阴影：卡片 hover 用 `hover:shadow-md`，侧栏用 `shadow-sidebar`，选中导航行用 `shadow-nav-selected`。
+- 焦点态：`outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring`。
+- 间距用 Tailwind 的间距刻度，优先 `flex/gap`；方向性间距用 `ms/me/ps/pe`，不要用 `ml/mr` 混用。
+
+### 7.3 深色模式
+
+- 深色模式靠 `<html class="dark">` 和 `theme.css` 里 `.dark` 下的语义变量反转；**不要写 `dark:` 前缀**，也不要在组件里判断主题去换颜色。
+- 切换组件用 `ThemeToggle`（侧栏底部、`collapsed size="small"`）；它负责写 `boardui:theme` 与过渡动画。
+- 不要删除 `BaseLayout` `<head>` 里的主题初始化内联脚本。
+
+### 7.4 字体与图标
+
+- 字体在 `BaseLayout.astro` 的 frontmatter 里 import `@fontsource/inter`、`@fontsource/jetbrains-mono`；正文等宽字体在 `note.css` 里用 `--font-mono`。
+- 图标从 `@remixicon/react` 按需 import 成组件；装饰性图标加 `aria-hidden="true"`。
+
+### 7.5 长文正文样式
+
+- Markdown 渲染后的排版在 `src/styles/note.css` 的 `.note-prose` 下，改动会影响**所有**文章。
+- 改 `.note-prose` 时同时看 `src/styles/typography.css` 的字号/行高基线，保持「1rem / 1.85 行高」的阅读风格。
+- 不要给文章正文加 `overflow: hidden`、`height` 等会截断内容的样式。
+
+## 8. 搜索（Pagefind）
+
+- 索引的是**构建后的 HTML**，只有带 `data-pagefind-body` 的页面会被收录——目前只有文章页（`[slug].astro` 的 `<article>`）。
+- 侧栏、顶栏、返回链接、搜索组件本身都带 `data-pagefind-ignore`；新增的固定界面元素也要加。
+- 构建顺序固定：`astro build` 先产出 HTML，再 `pagefind --site dist --force-language zh` 建索引。**不要拆开单独跑**，也不要直接提交 `dist/`。
+- 搜索页通过 `${base}/pagefind/pagefind-ui.css`、`pagefind-ui.js` 加载；初始化时 `bundlePath` 用 `base + '/pagefind/'`。这两个路径改错会导致搜索在子路径下失效。
+- `--force-language zh` 负责中文分词；改语言要同步 README 和本文档。
+- 当前用的是 Pagefind 的 Default UI；Pagefind 1.6 构建时会提示它已标记过时（仍可用）。如果升级到 Component UI：改 `search.astro`、更新本节与 README，并重新验证 `/learn/search/`。
+- 搜索是构建时索引，所以：改完笔记要**重新 build** 才能搜到；`npm run dev` 下搜索结果来自上一次构建的索引，新文章可能搜不到，这是预期行为。
+
+## 9. 命令与验证
+
+```bash
+npm install
+npm run dev        # 开发服务器，默认 http://localhost:4321/learn/
+npm run build      # astro build + pagefind，产物在 dist/
+npm run preview    # 本地预览构建产物
+```
+
+- Node 用 24；CI 同样用 24。Windows 上如果 PowerShell 拦 `npm.ps1`，用 `npm.cmd`。
+- 如遇沙箱/权限导致 Astro 遥测写 `%APPDATA%` 失败，可临时设 `ASTRO_TELEMETRY_DISABLED=1`。
+- **没有自动化测试**；验收靠下面的清单。改完必须自己跑一遍。
+
+### 9.1 提交前检查清单
+
+1. `npm run build` 退出码 0（同时会生成 Pagefind 索引）；
+2. `npm run preview` 下检查：
+   - `/learn/`、`/learn/notes/<分类>/`、文章页、`/learn/search/` 都能打开；
+   - 新写的文章可访问，标题、日期、正文渲染正常；
+   - 深色模式切换正常（侧栏底部按钮）；
+   - 窄屏下点顶栏菜单能打开抽屉；
+   - `/learn/search/` 能搜到新文章（**先 build 再 preview**）；
+   - 不存在的路径显示 404 页；
+3. `git status --short` 只包含预期文件；不应出现 `dist/`、`.astro/`、`node_modules/`、截图等；
+4. `content/` 里没有重复 `slug`（同一分类）、没有缺 `title` 的文章。
+
+## 10. 部署
+
+- `.github/workflows/pages.yml`：push 到 `main` → `npm ci` → `npm run build` → 上传 `dist` → `actions/deploy-pages`。
+- GitHub 仓库 Settings → Pages → **Source 必须是 GitHub Actions**（选「Deploy from a branch」会发错目录：仓库根没有 `index.html`）。
+- 仓库名与 `astro.config.mjs` 的 `base` 必须对应：仓库叫 `learn`，`base: '/learn'`，`site: 'https://similehub.github.io'`。**改仓库名要同步改 `base`**，否则所有资源 404；同时更新 README 和本文档里的地址。
+- 不要提交 `dist/`；`package-lock.json` 必须提交，CI 用 `npm ci` 严格按锁文件安装。
+- 如果首次推送时 Pages 还没开启，workflow 的 `configure-pages` 可能失败；在 Settings 里把 Source 设成 GitHub Actions 后重新运行即可（`Re-run all jobs`）。
+- 不要改动 workflow 里的权限块（`contents: read`、`pages: write`、`id-token: write`）和 `environment: github-pages` 配置。
+
+## 11. Git 规范
+
+- 分支：`main`。
+- 提交信息用中文；一条提交只做一件事；前缀用 `feat:` / `fix:` / `docs:` / `chore:` / `refactor:` / `style:`。
+- 不要提交 `node_modules/`、`dist/`、`.astro/`、`.npm-cache/`、本地截图与临时文件。
+- 不要 `git push`、不要改 GitHub 仓库设置、不要创建 PR，除非用户明确要求（推送一般由用户在 VSCode 里完成）。
+- 不要 amend / force-push 已有提交。
+- 文件用 LF 换行；Windows 的 `core.autocrlf` 可能在 `git add` 时打印 CRLF 警告，可忽略。
+
+## 12. 常见任务做法
+
+### 加一篇笔记
+
+1. 在 `content/<分类>/` 新建 `<slug>.md`，写 frontmatter 和正文；
+2. 跑 `npm run dev` 或 `npm run build` 确认无报错；
+3. 需要搜索到它的话，先 `npm run build` 再 `preview` 验证；
+4. 提交（只提交 `content/` 下的新文件）。
+
+### 加一个分类
+
+1. 新建 `content/<英文名>/` 并放文章；
+2. 可选：`src/data/categories.ts` 补 `title` / `order` / `description`；
+3. 首页、侧栏、搜索会自动出现，无需改页面代码。
+
+### 改侧栏或顶栏
+
+- 改 `src/components/app/NotesSidebar.tsx`、`NotesTopBar.tsx`；保持与旧站相同的结构和 class 约定。
+- 不要改 `BaseLayout.astro` 里的三段式结构（侧栏 + 顶栏 + 滚动区）除非用户要求。
+
+### 加一个页面
+
+- 见第 6.2 节；页面要能通过 `npm run build`，并在第 9.1 的清单里加上它。
+
+### 改正文样式
+
+- 只改 `src/styles/note.css` 的 `.note-prose` 规则，并在 3 种示例文章上检查；
+- 不要改 `typography.css` 里的全局文字类，除非确认所有页面都接受。
+
+### 升级依赖
+
+1. `npm install <pkg>@latest`（更新 `package.json` 与 lock）；
+2. `npm run build`；3. 按第 9.1 检查；4. 大版本升级同时更新本文件第 2 节。
+
+## 13. 禁止清单
+
+- [ ] 不要手改或提交 `dist/`、`.astro/`；不要提交 `node_modules/`
+- [ ] 不要在页面里硬编码 `/learn`，不要漏掉 base；链接结尾用 `/`
+- [ ] 不要在页面里重复 `import.meta.glob` 读内容；统一走 `src/lib/notes.ts`
+- [ ] 不要自绘 BoardUI 组件替代现成的 `base/` 组件；不要引入第二套 UI/样式库
+- [ ] 不要写 hex/调色板类、`dark:` 前缀、拼装字号工具类
+- [ ] 不要改已有分类目录名或 slug（会改 URL）；改前先确认用户要求
+- [ ] 不要改 `BaseLayout` 的主题初始化脚本、base 计算方式、字体导入
+- [ ] 不要在 Markdown 里写脚本；不要让正文依赖客户端渲染
+- [ ] 不要改 GitHub Pages 设置或 workflow 权限；不要 push（除非用户要求）
+- [ ] 不要跨仓库改旧站 `SimileHub/techlearn`
+- [ ] 不要跳过 `npm run build` 就提交/宣告完成
+
+## 14. 已知限制与注意
+
+- 没有自动化测试、没有 ESLint/Prettier 配置；若要加，需同时更新本文件与 README。
+- 文章数量：`import.meta.glob` 使用 `eager: true`，所有正文都会进入构建产物。几百篇没有问题；如果到上千篇，考虑懒加载/拆包或迁移到 Astro content collections，并重新评估 Pagefind 索引。
+- 搜索是构建时索引：`dev` 模式下新内容的搜索要等一次 `build` 后才准确。
+- 日期由 gray-matter 解析；`date: 2026-12-14` 不加引号时会被解析为 Date，代码已兼容，但规范要求带引号。
+- Pagefind Default UI 的过时提示是上游行为，不影响功能。
+- 分类的 `accent` 字段目前只作为数据保留，尚未在界面里使用；要用需在组件里显式实现。
+- 旧站与本项目共用 BoardUI 组件源码，但各自独立演进；把旧站组件复制过来时，连带检查它依赖的工具与样式是否也一起带过来。
+
+## 15. 参考资料
+
+- `README.md`：使用说明、结构、部署。
+- 旧站仓库 `SimileHub/techlearn`：`site/AGENTS.md`（BoardUI 规则来源）、`site/src/components/app/`（外壳参考实现）。
