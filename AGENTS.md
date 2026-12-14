@@ -1,11 +1,11 @@
-# TechLearn 笔记站 · 开发规范（AGENTS.md）
+# Learn 笔记站 · 开发规范（AGENTS.md）
 
 本文件写给后续接手这个项目的 AI 助手和开发者。动手前先读完本文件，再读 `README.md`。
 文中「必须」「不要」是硬性约定；要改变这些约定，先和用户确认，并同步更新本文件。
 
 ## 1. 项目是什么
 
-- 名称：TechLearn 笔记站（`package.json` 里叫 `techlearn-notes`）。
+- 名称：Learn 笔记站（`package.json` 里叫 `techlearn-notes`）。
 - 定位：按文件夹组织的 Markdown 笔记站，静态生成、免费托管、全文搜索。
 - 线上地址：<https://similehub.github.io/learn/>，GitHub 仓库 `SimileHub/learn`，`base = /learn`。
 - 技术路线：Astro 生成静态 HTML；React 只用于需要交互的外壳组件（islands）；Tailwind v4 + 从旧站复制的 BoardUI 源码组件；Pagefind 做构建后的全文搜索。
@@ -180,7 +180,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 | 属性 | 默认 | 用途 |
 | --- | --- | --- |
-| `title` | `TechLearn` | `<title>` |
+| `title` | `Learn` | `<title>` |
 | `description` | 一句默认描述 | `<meta name="description">` |
 | `barTitle` | `笔记` | 顶栏主标题 |
 | `barSub` | 自动生成「N 个分类 · 共 M 篇」 | 顶栏副标题 |

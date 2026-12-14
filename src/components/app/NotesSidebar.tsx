@@ -52,7 +52,7 @@ export function NotesSidebar({ base, groups, activeCategory, onNavigate }: Notes
             <Logo className="size-4" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-title-3-semibold text-text-primary">TechLearn</span>
+            <span className="block truncate text-title-3-semibold text-text-primary">Learn</span>
             <span className="block truncate text-caption-2-regular text-text-tertiary">笔记</span>
           </span>
         </a>

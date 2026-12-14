@@ -1,4 +1,4 @@
-# TechLearn 笔记
+# Learn 笔记
 
 按文件夹组织的 Markdown 笔记站，用 Astro 生成静态页面、Pagefind 提供全文搜索。
 
