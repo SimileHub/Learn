@@ -34,6 +34,12 @@ const CATEGORIES: Record<string, CategoryMeta> = {
     description: '大模型、智能体与提示词。',
     accent: '#4F46E5',
   },
+  HUSTOJ: {
+    title: 'HUSTOJ',
+    order: 5,
+    description: 'BUPT_ICPC 入门题目集 1–3 · C 语言题解。',
+    accent: '#D97706',
+  },
   uncategorized: {
     title: '未分类',
     order: 99,
