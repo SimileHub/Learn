@@ -112,7 +112,7 @@ order: 1
   $$
   ```
 
-- 中文说明写在公式外面；不要往 `$...$` / `$$...$$` 里直接写中文（需要文字时用 `\text{...}`，但中文可用性取决于字体）。公式里需要 `#`、`%`、`&` 等字符时用 LaTeX 转义（`\#`、`\%`、`\&`）；`%` 在 LaTeX 里是注释符。
+- 中文说明尽量写在公式外面；显式 `$...$` / `$$...$$` 里需要文字时用 `\text{...}`。公式里需要 `#`、`%`、`&` 等字符时用 LaTeX 转义（`\#`、`\%`、`\&`）；`%` 在 LaTeX 里是注释符。
 
 ### 已有题解的写法：反引号公式自动升级
 
@@ -122,11 +122,18 @@ order: 1
 - 一整行只有（一个或多个）反引号公式、末尾只带中文标点时，会自动升级为**居中展示公式**。例如 `A-数塔.md` 的 `` `f[i][j] = ...`；``；
 - 纯代码标识符（`scanf`、`next_permutation`、`lower_bound`、`last_end` 等）仍保留代码样式；
 - 自动转换会把常见 Unicode 数学符号转成 LaTeX（`≤ → \le`、`× → \times`、`Σ → \sum`、`α → \alpha` 等），把 `^15`、`dp_old` 这类多字符上下标补成 `^{15}`、`_{old}`，并处理 `mod`、`xor`、`max`、`min`、`gcd`、`lcm`、`INF`；
-- 自动转换识别不了的（含中文的公式说明、C 代码、伪代码等）会保持原样等宽显示，不会强行渲染。想让它变成公式，请改写为显式的 `$...$`。
+- **公式里混排的中文说明**会自动包进 `\text{...}` 后再排版（例如 `result ≡ d^{N 已处理的低位}`、`T_i 对 K_min`、`c = N - 成功合并次数`、`f_大` 都能正常显示）；`#` 也会转义为 `\#`（如集合基数 `#{...}`）；
+- C 代码、伪代码、含 C 关键字/字符字面量的片段会自动保持原样等宽显示，不会强行渲染。想让它变成公式，请改写为显式的 `$...$`。
 
 **建议**：新写或改写的数学内容优先用 `$...$` / `$$...$$` 的显式 LaTeX；老题解可以继续用反引号，但遇到自动识别效果不理想的公式，就改成 `$...$`。展示公式 `$$...$$` 前后各留一个空行；列表内的公式如果写成整行，可能仍按行内公式渲染。
 
 改完公式后跑 `npm run build`，在 preview 的文章页确认公式正常显示；如果出现红色报错（`katex-error` 样式），说明 LaTeX 写法有问题，需要修正。渲染不影响 Markdown 源文件的可读性，源文件里仍是普通文本、反引号或 `$...$`。
+
+## 字体
+
+- 界面/正文：Inter（`@fontsource/inter`，自托管）。
+- 代码块与行内代码：**Cascadia Code Variable**（`@fontsource-variable/cascadia-code`，自托管）—— VS Code 风格的代码专用等宽字体；Windows 下还没加载完时以 Consolas 兜底。
+- 字体栈定义在 `src/styles/theme.css` 的 `--font-sans` / `--font-mono`；`note.css` 的 `.note-prose code` 使用 `--font-mono`，并关闭了编程连字（`font-variant-ligatures: none`），保证 C 的 `!=`、`<=`、`->` 等运算符按原样显示。
 
 ## 每日打卡
 
@@ -158,7 +165,8 @@ npm run preview   # 预览构建产物
 - `src/pages/`：首页、打卡页、分类页、文章页、搜索页、404；
 - `src/components/app/`：本站自己的组件（侧栏、顶栏、看板、打卡、热力图、已读等）；
 - `src/components/base|application|foundations/`：从旧站复制的 BoardUI 组件源码；
-- `src/styles/`：主题 token、排版、Markdown 正文样式（`note.css`，含 KaTeX 版式）、小部件样式；
+- `src/layouts/BaseLayout.astro`：外壳与字体引入（Inter、Cascadia Code）；
+- `src/styles/`：主题 token、排版、Markdown 正文样式（`note.css`，含 KaTeX 版式与代码字体）、小部件样式；
 - `public/`：favicon 等原样复制的静态资源；
 - `.github/workflows/pages.yml`：GitHub Actions 构建与部署。
 

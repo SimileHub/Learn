@@ -20,9 +20,10 @@ const MATH_SIGNAL =
 export function looksLikeMath(raw: string): boolean {
   const s = raw.trim()
   if (s.length < 3 || s.length > 300) return false
-  // 含中文的说明性代码片段（例如「x 未使用」）不当作公式
-  if (/[\u3400-\u9fff]/.test(s)) return false
-  if (/[#&$~"`]/.test(s)) return false
+  // C 预处理指令不是公式（# 在公式里会转义成 \#，例如集合基数 #{...}）
+  if (/^\s*#\s*(?:include|define|undef|if|ifdef|ifndef|else|elif|endif|pragma|error|line)\b/.test(s))
+    return false
+  if (/[&$~"`]/.test(s)) return false
   // 单引号在数学里是导数/撇号（x'、f'(x)），只排除 C 里的字符字面量，如 == 'x'、-'a'
   if (/(?:==|!=|<=|>=|=|-|\?|:)\s*'[^']*'/.test(s)) return false
   if (/\\[nrt0'"\\]/.test(s)) return false // C 转义序列
@@ -129,6 +130,9 @@ export function normalizeLatex(raw: string): string {
   // 集合差：V\S、L \ Z_L
   t = t.replace(/\\/g, '\\setminus ')
 
+  // 公式里的 #（集合基数等）在 LaTeX 里要转义
+  t = t.replace(/#/g, '\\#')
+
   // 常见函数名与关键字
   t = t.replace(/\bxor\b/g, ' \\oplus ')
   t = t.replace(/\bmod\b/g, ' \\bmod ')
@@ -149,6 +153,11 @@ export function normalizeLatex(raw: string): string {
   // 多字符上下标补花括号：2^15 -> 2^{15}，dp_old -> dp_{old}
   t = t.replace(/\^(?!\{)(\([^()]*\)|[0-9]+|[A-Za-z])/g, '^{$1}')
   t = t.replace(/_(?!\{)([A-Za-z0-9]+)/g, '_{$1}')
+  // 中文角标：ℓ_深 -> ℓ_{深}（随后中文会包进 \text{}）
+  t = t.replace(
+    /_(?!\{)([\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+)/g,
+    '_{$1}',
+  )
 
   // 花括号：上下标后的分组保留，其余视为集合花括号转义
   let out = ''
@@ -180,6 +189,11 @@ export function normalizeLatex(raw: string): string {
   t = t.replace(/%/g, ' \\bmod ')
   t = t.replace(/\*/g, ' \\cdot ')
   t = t.replace(/\.{2,3}/g, ' \\ldots ')
+  // 公式里混排的中文说明包进 \text{}，让 KaTeX 用正文模式排版（如 \text{已处理的低位}）
+  t = t.replace(
+    /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+/g,
+    (run) => `\\text{${run}}`,
+  )
   t = t.replace(/\s+/g, ' ').trim()
   return t
 }

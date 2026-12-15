@@ -183,8 +183,8 @@ order: 1
 ### 5.5 数学公式（KaTeX）
 
 - 依赖 `katex`；文章页 `src/pages/notes/[category]/[slug].astro` 在 frontmatter 中 `import 'katex/dist/katex.min.css'`；逻辑在 `src/lib/math.ts`，由 `src/lib/notes.ts` 用 `new Marked({ extensions: mathExtensions })` 接入，并在 `renderNote` 中先调用 `expandDisplayMath(note.body)`。
-- **新内容推荐显式 LaTeX**：行内 `$...$`，独占一段的展示公式 `$$...$$`（前后空行）。不要把中文直接塞进 `$...$` / `$$...$$`；需要文字用 `\text{...}` 并实际检查渲染。`%`、`#`、`&` 等 LaTeX 特殊字符需要转义（`\%`、`\#`、`\&`）。
-- **老笔记兼容**：反引号里「像公式」的片段自动交给 KaTeX。`^`、`_` 的多字符上下标自动补花括号；Unicode 符号（`≤ ≥ × · → ≡ ≠ ∈ ∪ ∩ Σ ∏ ∞ …`、希腊字母）自动映射；`mod`、`xor`、`max`、`min`、`gcd`、`lcm`、`INF` 等自动转为合适的算子；导数/撇号 `x'`、`f'(x)` 可用。纯代码标识符（`scanf`、`next_permutation`、`lower_bound`、`last_end`、`edge_cnt` 等）保留等宽代码样式；围栏代码块与含中文的片段不转换。
+- **新内容推荐显式 LaTeX**：行内 `$...$`，独占一段的展示公式 `$$...$$`（前后空行）。不要在 `$...$` 里直接写未处理的 Unicode 符号或中文；需要文字用 `\text{...}` 并实际检查渲染。`%`、`#`、`&` 等 LaTeX 特殊字符需要转义（`\%`、`\#`、`\&`）。
+- **老笔记兼容**：反引号里「像公式」的片段自动交给 KaTeX。`^`、`_` 的多字符上下标自动补花括号；Unicode 符号（`≤ ≥ × · → ≡ ≠ ∈ ∪ ∩ Σ ∏ ∞ …`、希腊字母）自动映射；`mod`、`xor`、`max`、`min`、`gcd`、`lcm`、`INF` 等自动转为合适的算子；导数/撇号 `x'`、`f'(x)` 可用。**公式里混排的中文会自动包进 `\text{...}`**（例如 `result ≡ d^{N 已处理的低位}`、`T_i 对 K_min`、`c = N - 成功合并次数`、`f_大`）；`#` 转义为 `\#`（如集合基数 `#{...}`）。纯代码标识符（`scanf`、`next_permutation`、`lower_bound`、`last_end`、`edge_cnt` 等）保留等宽代码样式；围栏代码块不转换。
 - **整行展示公式**：无缩进、整行只有（一个或多个）反引号公式、末尾只带 `。；，` 等标点的行，会被 `expandDisplayMath` 升级为 `$$...$$` 的居中展示公式；列表里缩进的公式仍按行内公式处理。多个公式用 `\qquad` 连接。
 - 自动转换只有在 KaTeX 能成功解析时才启用（`canRender` 校验）；不能解析时自动退回代码样式，不会产生红色报错。如果自动效果不理想，直接在 Markdown 里改成显式 `$...$`，不要把具体题目特例硬塞进 `looksLikeMath` 的黑名单/白名单里；除非确属通用规则，并在此补说明。
 - 样式在 `src/styles/note.css` 的 `.note-prose .katex`、`.katex-display`、`.math-block`；改动后至少检查公式多的页面（A-数塔、C-搬寝室等）在浅色/深色、窄屏下的显示（长公式应能横向滚动，不应撑破布局）。
@@ -294,7 +294,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 ### 8.4 字体与图标
 
-- 字体在 `BaseLayout.astro` 的 frontmatter 里 import `@fontsource/inter`、`@fontsource/jetbrains-mono`；正文等宽字体在 `note.css` 里用 `--font-mono`。
+- 字体在 `BaseLayout.astro` 的 frontmatter 里 import `@fontsource/inter`（界面/正文）与 `@fontsource-variable/cascadia-code`（代码；VS Code 风格的代码专用等宽字体，Windows 下回退到 Consolas）。字体栈在 `theme.css` 的 `--font-sans` / `--font-mono` 里直接写成 `'Inter'` / `'Cascadia Code Variable'`（不要再引用未定义的 `--font-inter` / `--font-mono-source`）；`note.css` 的 `.note-prose code` 用 `--font-mono` 并设 `font-variant-ligatures: none`，避免 `!=`、`<=`、`->` 被连字改形。
 - 图标从 `@remixicon/react` 按需 import 成组件；装饰性图标加 `aria-hidden="true"`。
 
 ### 8.5 长文正文样式
@@ -443,7 +443,7 @@ npm run preview    # 本地预览构建产物
 
 - 没有自动化测试、没有 ESLint/Prettier 配置；若要加，需同时更新本文件与 README。
 - 学习记录只在本地浏览器：换设备、换浏览器、清站点数据都会丢；设置页已有导出 / 导入 / 清空，但不要把本地存储当作账号数据。
-- 数学公式的反引号自动识别是启发式的：含中文的公式说明、代码风格标识符会保持等宽；需要严格排版时请改写为显式 `$...$` / `$$...$$`。KaTeX 不负责中文排版，也不要把中文直接写进数学模式。
+- 数学公式的反引号自动识别是启发式的：C 代码、伪代码、代码风格标识符会保持等宽；公式里混排的中文会自动包进 `\text{...}` 再排版；需要严格排版时请改写为显式 `$...$` / `$$...$$`。显式公式里的中文仍需自己写 `\text{...}`。
 - 文章数量：`import.meta.glob` 使用 `eager: true`，所有正文都会进入构建产物。几百篇没有问题；如果到上千篇，考虑懒加载/拆包或迁移到 Astro content collections，并重新评估 Pagefind 索引。
 - 搜索是构建时索引：`dev` 模式下新内容的搜索要等一次 `build` 后才准确。
 - 日期由 gray-matter 解析；`date: 2026-12-14` 不加引号时会被解析为 Date，代码已兼容，但规范要求带引号。
