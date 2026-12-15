@@ -32,6 +32,7 @@ const minutes = readingMinutes(note)
   barTitle={note.title}
   barSub={meta.title}
   activeCategory={note.category}
+  activeSlug={note.slug}
 >
   <ReadingProgress client:load targetId="note-article" />
 

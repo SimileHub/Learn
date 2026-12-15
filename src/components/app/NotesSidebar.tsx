@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import {
   RiCalendarCheckLine,
+  RiCheckboxCircleFill,
   RiCompass3Line,
   RiFireLine,
   RiHome5Line,
@@ -20,6 +21,8 @@ export interface NavGroup {
   count: number
   /** 该分类下所有笔记的 key（`分类/slug`），用来数已读 */
   keys?: string[]
+  /** 该分类下的文章（按展示顺序），侧栏展开时渲染 */
+  notes?: { slug: string; title: string }[]
   /** 侧栏里的编号（01、02…） */
   index?: number
   accent?: string
@@ -29,6 +32,8 @@ interface NotesSidebarProps {
   base: string
   groups: NavGroup[]
   activeCategory?: string
+  /** 当前文章 slug，展开的分类里高亮这一篇 */
+  activeSlug?: string
   activePage?: 'home' | 'checkin' | 'guide' | 'settings' | 'search'
   onNavigate?: () => void
 }
@@ -134,7 +139,14 @@ function CategoryRow({
  * 主导航：固定页面（首页 / 每日打卡）+ 分类列表。
  * 分类行右侧是「已读 / 总数」，数字来自浏览器本地记录，所以整块需要水合。
  */
-export function NotesSidebar({ base, groups, activeCategory, activePage, onNavigate }: NotesSidebarProps) {
+export function NotesSidebar({
+  base,
+  groups,
+  activeCategory,
+  activeSlug,
+  activePage,
+  onNavigate,
+}: NotesSidebarProps) {
   const total = groups.reduce((sum, group) => sum + group.count, 0)
   const state = useStudy()
   const today = useToday()
@@ -218,16 +230,58 @@ export function NotesSidebar({ base, groups, activeCategory, activePage, onNavig
             </span>
           </div>
           <div className="mt-1 flex flex-col gap-0.5">
-            {groups.map((group, index) => (
-              <CategoryRow
-                key={group.id}
-                group={{ ...group, index: group.index ?? index + 1 }}
-                base={base}
-                selected={group.id === activeCategory}
-                read={(group.keys ?? []).filter((key) => state.read[key]).length}
-                onNavigate={onNavigate}
-              />
-            ))}
+            {groups.map((group, index) => {
+              const selected = group.id === activeCategory
+              const items = selected ? (group.notes ?? []) : []
+              return (
+                <div key={group.id}>
+                  <CategoryRow
+                    group={{ ...group, index: group.index ?? index + 1 }}
+                    base={base}
+                    selected={selected}
+                    read={(group.keys ?? []).filter((key) => state.read[key]).length}
+                    onNavigate={onNavigate}
+                  />
+                  {items.length > 0 && (
+                    <ul className="mt-0.5 mb-1 flex flex-col gap-0.5" aria-label={`${group.title} 的文章`}>
+                      {items.map((note) => {
+                        const current = note.slug === activeSlug
+                        const read = Boolean(state.read[`${group.id}/${note.slug}`])
+                        return (
+                          <li key={note.slug}>
+                            <a
+                              href={`${base}/notes/${group.id}/${note.slug}/`}
+                              onClick={onNavigate}
+                              aria-current={current ? 'page' : undefined}
+                              className={cx(
+                                'flex w-full items-center gap-2 py-[5px] pe-2 ps-11 text-body-2-medium',
+                                ROW,
+                                current
+                                  ? 'bg-background-secondary-hover text-text-primary'
+                                  : 'text-text-secondary hover:bg-background-secondary-hover',
+                              )}
+                            >
+                              <span className="min-w-0 flex-1 truncate">{note.title}</span>
+                              {read ? (
+                                <RiCheckboxCircleFill
+                                  className="size-4 shrink-0 text-accent-500"
+                                  aria-label="已读"
+                                />
+                              ) : (
+                                <span
+                                  className="size-4 shrink-0 rounded-full border border-foreground-icon-tertiary"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </a>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
 

@@ -10,7 +10,7 @@ import { FontSizeSync } from '@/components/app/FontSizeSync'
 import { NotesSidebar } from '@/components/app/NotesSidebar'
 import { NotesTopBar } from '@/components/app/NotesTopBar'
 import { Toaster } from '@/components/base/toast/toast'
-import { categoryIds, notes } from '@/lib/notes'
+import { categoryIds, notes, notesOf } from '@/lib/notes'
 import { categoryMeta } from '@/data/categories'
 
 interface Props {
@@ -19,6 +19,8 @@ interface Props {
   barTitle?: string
   barSub?: string
   activeCategory?: string
+  /** 当前文章 slug：侧栏展开的分类里高亮这一篇 */
+  activeSlug?: string
   /** 侧栏里高亮的固定页面 */
   activePage?: 'home' | 'checkin' | 'guide' | 'settings' | 'search'
 }
@@ -29,18 +31,24 @@ const {
   barTitle = '笔记',
   barSub,
   activeCategory,
+  activeSlug,
   activePage,
 } = Astro.props
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const groups = categoryIds.map((id, index) => ({
-  id,
-  title: categoryMeta(id).title,
-  count: notes.filter((note) => note.category === id).length,
-  // 侧栏用它在浏览器里数「已读 / 总数」
-  keys: notes.filter((note) => note.category === id).map((note) => `${note.category}/${note.slug}`),
-  index: index + 1,
-  accent: categoryMeta(id).accent,
-}))
+const groups = categoryIds.map((id, index) => {
+  const list = notesOf(id)
+  return {
+    id,
+    title: categoryMeta(id).title,
+    count: list.length,
+    // 侧栏用它在浏览器里数「已读 / 总数」
+    keys: list.map((note) => `${note.category}/${note.slug}`),
+    // 侧栏展开当前分类时列出这些文章
+    notes: list.map((note) => ({ slug: note.slug, title: note.title })),
+    index: index + 1,
+    accent: categoryMeta(id).accent,
+  }
+})
 const sub = barSub ?? `${groups.length} 个分类 · 共 ${notes.length} 篇`
 ---
 <!doctype html>
@@ -68,6 +76,7 @@ const sub = barSub ?? `${groups.length} 个分类 · 共 ${notes.length} 篇`
           base={base}
           groups={groups}
           activeCategory={activeCategory}
+          activeSlug={activeSlug}
           activePage={activePage}
         />
       </aside>

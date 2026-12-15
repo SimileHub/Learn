@@ -231,7 +231,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 ### 7.2 新增页面
 
 1. 在 `src/pages/` 新建 `.astro` 文件，文件名即路由（小写，目录用 `[param]` 表示动态段）；
-2. 用 `BaseLayout` 包裹，传入：`title`（浏览器标题）、`description`、`barTitle`（顶栏主标题）、`barSub`（顶栏副标题）、`activeCategory`（侧栏高亮分类）、`activePage`（侧栏高亮固定页面：`'home' | 'checkin' | 'search'`）；
+2. 用 `BaseLayout` 包裹，传入：`title`（浏览器标题）、`description`、`barTitle`（顶栏主标题）、`barSub`（顶栏副标题）、`activeCategory`（侧栏高亮分类，并展开该分类的文章）、`activeSlug`（只有文章页传，用于高亮当前文章）、`activePage`（侧栏高亮固定页面：`'home' | 'checkin' | 'search'`）；
 3. 动态路由在页面 frontmatter 里 `export function getStaticPaths()`；
 4. 数据一律通过 `src/lib/notes.ts` 的导出（`notes`、`notesOf`、`noteCount`、`categoryIds`、`findNote`、`recentNotes`、`readingMinutes`、`renderNote`）获取，**不要在页面里再写 `import.meta.glob`**；
 5. 新页面里若有固定界面元素（导航、按钮、说明），记得加 `data-pagefind-ignore`。
@@ -244,7 +244,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 | `description` | 一句默认描述 | `<meta name="description">` |
 | `barTitle` | `笔记` | 顶栏主标题 |
 | `barSub` | 自动生成「N 个分类 · 共 M 篇」 | 顶栏副标题 |
-| `activeCategory` | 无 | 侧栏当前分类高亮 |
+| `activeCategory` | 无 | 侧栏当前分类高亮；该分类会在侧栏展开文章列表 |
+| `activeSlug` | 无 | 当前文章 slug，用于在展开的列表里高亮当前文章；只有文章页需要传 |
 | `activePage` | 无 | 侧栏固定页面高亮 |
 
 ## 8. 组件与样式规范（BoardUI）
@@ -382,7 +383,7 @@ npm run preview    # 本地预览构建产物
 ### 改侧栏或顶栏
 
 - 改 `src/components/app/NotesSidebar.tsx`、`NotesTopBar.tsx`；保持与旧站相同的结构和 class 约定。
-- 侧栏的分类行需要 `BaseLayout` 传入 `groups[].keys`（每篇笔记的 `分类/slug`）才能数「已读」；改 `NavGroup` 结构时两边一起改。
+- 侧栏的分类行需要 `BaseLayout` 传入 `groups[].keys`（每篇笔记的 `分类/slug`）才能数「已读」；展开当前分类时还要用 `groups[].notes`（`{ slug, title }[]`）渲染文章标题，当前文章靠 `activeSlug` 高亮。改 `NavGroup` 结构时 `BaseLayout` 和 `NotesSidebar` 两边一起改。
 - 不要改 `BaseLayout.astro` 里的三段式结构（侧栏 + 顶栏 + 滚动区）除非用户要求。
 
 ### 加一个页面
