@@ -1,14 +1,50 @@
-# 依赖
+# ── 依赖 ──────────────────────────────────────────────
 node_modules/
+.pnpm-store/
 
-# 构建产物（CI 或本地构建生成）
+# ── 构建产物（npm run build / CI 生成，不要提交）────────
 dist/
 .astro/
+.vite/
+*.tsbuildinfo
 
-# 本地 npm 缓存（本仓库初始化时用过）
+# ── 本地工具缓存 ──────────────────────────────────────
 .npm-cache/
+.npm/
 
-# 日志与系统文件
+# ── 本地环境变量与密钥（示例文件保留）─────────────────
+.env
+.env.*
+!.env.example
+*.local
+
+# ── 日志 ──────────────────────────────────────────────
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── 编辑器与 IDE ──────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+
+# ── 系统文件 ──────────────────────────────────────────
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ── 测试与覆盖率（以后加测试时用）─────────────────────
+coverage/
+.playwright/
+playwright-report/
+test-results/
+
+# ── 临时文件 ──────────────────────────────────────────
+*.tmp
+*.bak
