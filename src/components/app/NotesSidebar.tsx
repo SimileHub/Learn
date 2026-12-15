@@ -1,25 +1,48 @@
-import type { SVGProps } from 'react'
-import { RiBookOpenLine, RiSearchLine } from '@remixicon/react'
+import type { ComponentType, ReactNode, SVGProps } from 'react'
+import {
+  RiCalendarCheckLine,
+  RiCompass3Line,
+  RiFireLine,
+  RiHome5Line,
+  RiSearchLine,
+  RiSettings3Line,
+} from '@remixicon/react'
 import { Counter } from '@/components/base/badges/counter'
 import { Kbd } from '@/components/base/kbd/kbd'
 import { ThemeToggle } from '@/components/application/theme/theme-toggle'
+import { streakOf, useStudy, useToday } from '@/lib/study'
 import { cx } from '@/utils/cx'
+import { CategoryBadge } from './CategoryBadge'
 
 export interface NavGroup {
   id: string
   title: string
   count: number
+  /** 该分类下所有笔记的 key（`分类/slug`），用来数已读 */
+  keys?: string[]
+  /** 侧栏里的编号（01、02…） */
+  index?: number
+  accent?: string
 }
 
 interface NotesSidebarProps {
   base: string
   groups: NavGroup[]
   activeCategory?: string
+  activePage?: 'home' | 'checkin' | 'guide' | 'settings' | 'search'
   onNavigate?: () => void
 }
 
 const ROW =
   'rounded-2lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
+
+const SELECTED = 'bg-linear-to-b from-accent-500 to-accent-600 text-white shadow-nav-selected'
+const IDLE = 'text-text-secondary hover:bg-background-secondary-hover'
+
+type IconComponent = ComponentType<{
+  className?: string
+  'aria-hidden'?: boolean | 'true' | 'false'
+}>
 
 function Logo(props: SVGProps<SVGSVGElement>) {
   return (
@@ -34,12 +57,93 @@ function Logo(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+function NavRow({
+  href,
+  icon: Icon,
+  label,
+  selected,
+  trailing,
+  onNavigate,
+}: {
+  href: string
+  icon: IconComponent
+  label: string
+  selected: boolean
+  trailing?: ReactNode
+  onNavigate?: () => void
+}) {
+  return (
+    <a
+      href={href}
+      onClick={onNavigate}
+      aria-current={selected ? 'page' : undefined}
+      className={cx('flex w-full items-center justify-between overflow-hidden p-2', ROW, selected ? SELECTED : IDLE)}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <Icon
+          className={cx('size-5 shrink-0', selected ? 'text-white' : 'text-foreground-icon-secondary')}
+          aria-hidden
+        />
+        <span className="truncate text-body-medium">{label}</span>
+      </span>
+      {trailing}
+    </a>
+  )
+}
+
+/** 分类行：编号徽章 + 名称 + 已读/总数。 */
+function CategoryRow({
+  group,
+  base,
+  selected,
+  read,
+  onNavigate,
+}: {
+  group: NavGroup
+  base: string
+  selected: boolean
+  read: number
+  onNavigate?: () => void
+}) {
+  return (
+    <a
+      href={`${base}/notes/${group.id}/`}
+      onClick={onNavigate}
+      aria-current={selected ? 'page' : undefined}
+      className={cx('flex w-full items-center justify-between gap-2 overflow-hidden p-2', ROW, selected ? SELECTED : IDLE)}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <CategoryBadge index={group.index ?? 0} accent={group.accent} inverted={selected} />
+        <span className="truncate text-body-medium">{group.title}</span>
+      </span>
+      <span
+        className={cx(
+          'shrink-0 text-caption-1-medium tabular-nums',
+          selected ? 'text-white/80' : 'text-text-secondary',
+        )}
+        title={`已读 ${read} / ${group.count}`}
+      >
+        {read}
+        <span className={cx(selected ? 'text-white/55' : 'text-text-tertiary')}>/{group.count}</span>
+      </span>
+    </a>
+  )
+}
+
 /**
- * Same shell as the techlearn site's Sidebar (floating panel, gradient selected
- * row, search pill, theme toggle at the bottom), with categories as the nav.
+ * 主导航：固定页面（首页 / 每日打卡）+ 分类列表。
+ * 分类行右侧是「已读 / 总数」，数字来自浏览器本地记录，所以整块需要水合。
  */
-export function NotesSidebar({ base, groups, activeCategory, onNavigate }: NotesSidebarProps) {
+export function NotesSidebar({ base, groups, activeCategory, activePage, onNavigate }: NotesSidebarProps) {
   const total = groups.reduce((sum, group) => sum + group.count, 0)
+  const state = useStudy()
+  const today = useToday()
+  const streak = today ? streakOf(state, today) : 0
+  const checked = today ? Boolean(state.checkins[today]) : false
+  const readTotal = groups.reduce(
+    (sum, group) => sum + (group.keys ?? []).filter((key) => state.read[key]).length,
+    0,
+  )
 
   return (
     <nav
@@ -71,47 +175,73 @@ export function NotesSidebar({ base, groups, activeCategory, onNavigate }: Notes
           <Kbd>⌘K</Kbd>
         </a>
 
-        <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-px pt-1 pb-2">
-          <p className="mt-2 px-2 text-caption-1-semibold text-text-tertiary">分类</p>
+        <div className="relative mt-2 min-h-0 flex-1 overflow-y-auto px-px pt-1 pb-2">
+          <p className="mt-2 px-2 text-caption-1-semibold text-text-tertiary">导航</p>
+          <div className="mt-1.5 flex flex-col gap-2">
+            <NavRow
+              href={`${base}/`}
+              icon={RiHome5Line}
+              label="首页"
+              selected={activePage === 'home' && !activeCategory}
+              onNavigate={onNavigate}
+            />
+            <NavRow
+              href={`${base}/checkin/`}
+              icon={RiCalendarCheckLine}
+              label="每日打卡"
+              selected={activePage === 'checkin'}
+              onNavigate={onNavigate}
+              trailing={
+                streak > 0 ? <Counter color={activePage === 'checkin' ? 'primary' : 'neutral'}>{streak}</Counter> : undefined
+              }
+            />
+            <NavRow
+              href={`${base}/guide/`}
+              icon={RiCompass3Line}
+              label="指南"
+              selected={activePage === 'guide'}
+              onNavigate={onNavigate}
+            />
+            <NavRow
+              href={`${base}/settings/`}
+              icon={RiSettings3Line}
+              label="设置"
+              selected={activePage === 'settings'}
+              onNavigate={onNavigate}
+            />
+          </div>
+
+          <div className="mt-4 flex items-center justify-between px-2">
+            <p className="text-caption-1-semibold text-text-tertiary">分类</p>
+            <span className="text-caption-2-regular text-text-tertiary tabular-nums">
+              已读 {readTotal}/{total}
+            </span>
+          </div>
           <div className="mt-1 flex flex-col gap-0.5">
-            {groups.map((group) => {
-              const selected = group.id === activeCategory
-              return (
-                <a
-                  key={group.id}
-                  href={`${base}/notes/${group.id}/`}
-                  onClick={onNavigate}
-                  aria-current={selected ? 'page' : undefined}
-                  className={cx(
-                    'flex w-full items-center justify-between overflow-hidden p-2',
-                    ROW,
-                    selected
-                      ? 'bg-linear-to-b from-accent-500 to-accent-600 text-white shadow-nav-selected'
-                      : 'text-text-secondary hover:bg-background-secondary-hover',
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <RiBookOpenLine
-                      className={cx(
-                        'size-5 shrink-0',
-                        selected ? 'text-white' : 'text-foreground-icon-secondary',
-                      )}
-                      aria-hidden
-                    />
-                    <span className="truncate text-body-medium">{group.title}</span>
-                  </span>
-                  <Counter color={selected ? 'primary' : 'neutral'}>{group.count}</Counter>
-                </a>
-              )
-            })}
+            {groups.map((group, index) => (
+              <CategoryRow
+                key={group.id}
+                group={{ ...group, index: group.index ?? index + 1 }}
+                base={base}
+                selected={group.id === activeCategory}
+                read={(group.keys ?? []).filter((key) => state.read[key]).length}
+                onNavigate={onNavigate}
+              />
+            ))}
           </div>
         </div>
 
         <div className="mt-1 flex items-center justify-between gap-2 border-t border-separator-border py-2">
-          <span className="flex items-center gap-2 px-2 text-caption-1-medium text-text-secondary">
-            <RiBookOpenLine className="size-4 text-foreground-icon-secondary" aria-hidden />
-            共 {total} 篇
-          </span>
+          <a
+            href={`${base}/checkin/`}
+            className={cx(
+              'flex items-center gap-2 rounded-2lg px-2 py-1 text-caption-1-medium transition-colors hover:bg-background-secondary-hover',
+              streak > 0 ? 'text-text-secondary' : 'text-text-tertiary',
+            )}
+          >
+            <RiFireLine className={cx('size-4', streak > 0 ? 'text-accent-500' : 'text-foreground-icon-secondary')} aria-hidden />
+            {streak > 0 ? `连续 ${streak} 天` : checked ? '今日已打卡' : '今日未打卡'}
+          </a>
           <ThemeToggle collapsed size="small" />
         </div>
       </div>

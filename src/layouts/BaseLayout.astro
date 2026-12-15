@@ -5,8 +5,11 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import '@/styles/globals.css'
 import '@/styles/note.css'
+import '@/styles/widgets.css'
+import { FontSizeSync } from '@/components/app/FontSizeSync'
 import { NotesSidebar } from '@/components/app/NotesSidebar'
 import { NotesTopBar } from '@/components/app/NotesTopBar'
+import { Toaster } from '@/components/base/toast/toast'
 import { categoryIds, notes } from '@/lib/notes'
 import { categoryMeta } from '@/data/categories'
 
@@ -16,6 +19,8 @@ interface Props {
   barTitle?: string
   barSub?: string
   activeCategory?: string
+  /** 侧栏里高亮的固定页面 */
+  activePage?: 'home' | 'checkin' | 'guide' | 'settings' | 'search'
 }
 
 const {
@@ -24,12 +29,17 @@ const {
   barTitle = '笔记',
   barSub,
   activeCategory,
+  activePage,
 } = Astro.props
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const groups = categoryIds.map((id) => ({
+const groups = categoryIds.map((id, index) => ({
   id,
   title: categoryMeta(id).title,
   count: notes.filter((note) => note.category === id).length,
+  // 侧栏用它在浏览器里数「已读 / 总数」
+  keys: notes.filter((note) => note.category === id).map((note) => `${note.category}/${note.slug}`),
+  index: index + 1,
+  accent: categoryMeta(id).accent,
 }))
 const sub = barSub ?? `${groups.length} 个分类 · 共 ${notes.length} 篇`
 ---
@@ -52,8 +62,14 @@ const sub = barSub ?? `${groups.length} 个分类 · 共 ${notes.length} 篇`
   </head>
   <body class="bg-background-full text-text-primary">
     <div class="flex h-dvh bg-background-full">
-      <aside class="hidden w-[272px] shrink-0 p-3 lg:block">
-        <NotesSidebar client:load base={base} groups={groups} activeCategory={activeCategory} />
+      <aside class="hidden w-[272px] shrink-0 p-3 lg:block" data-pagefind-ignore>
+        <NotesSidebar
+          client:load
+          base={base}
+          groups={groups}
+          activeCategory={activeCategory}
+          activePage={activePage}
+        />
       </aside>
 
       <div class="flex min-w-0 flex-1 flex-col">
@@ -64,9 +80,10 @@ const sub = barSub ?? `${groups.length} 个分类 · 共 ${notes.length} 篇`
           base={base}
           groups={groups}
           activeCategory={activeCategory}
+          activePage={activePage}
         />
         <div class="relative min-h-0 flex-1">
-          <div class="h-full overflow-y-auto">
+          <div class="relative h-full overflow-y-auto scroll-smooth motion-reduce:scroll-auto">
             <div class="mx-auto w-full max-w-[1200px] px-4 pt-3 pb-16 sm:px-6 lg:px-8">
               <slot />
             </div>
@@ -74,5 +91,8 @@ const sub = barSub ?? `${groups.length} 个分类 · 共 ${notes.length} 篇`
         </div>
       </div>
     </div>
+
+    <FontSizeSync client:load />
+    <Toaster client:load position="bottom-end" aria-label="通知" closeLabel="关闭通知" />
   </body>
 </html>

@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { CheckInBoard } from '@/components/app/CheckInBoard'
+import { notes } from '@/lib/notes'
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const noteLinks = notes.map((note) => ({
+  key: `${note.category}/${note.slug}`,
+  title: note.title,
+  href: `${base}/notes/${note.category}/${note.slug}/`,
+}))
+---
+
+<BaseLayout
+  title="每日打卡 · Learn"
+  description="记录每天的学习打卡、连续天数与今日任务。"
+  barTitle="每日打卡"
+  barSub="打卡、任务与学习记录"
+  activePage="checkin"
+>
+  <CheckInBoard client:load notes={noteLinks} />
+</BaseLayout>

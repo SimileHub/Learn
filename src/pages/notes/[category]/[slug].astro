@@ -1,7 +1,10 @@
 ---
-import { marked } from 'marked'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { notes } from '@/lib/notes'
+import { Chip } from '@/components/base/badges/chip'
+import { ChevronRightSmall } from '@/components/foundations/icons/chevrons'
+import { ReadingProgress } from '@/components/app/ReadingProgress'
+import { ReadToggle } from '@/components/app/ReadToggle'
+import { notes, notesOf, readingMinutes, renderNote } from '@/lib/notes'
 import { categoryMeta } from '@/data/categories'
 
 export function getStaticPaths() {
@@ -13,9 +16,16 @@ export function getStaticPaths() {
 
 const { note } = Astro.props
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const html = marked.parse(note.body) as string
+const { html, headings } = renderNote(note)
 const meta = categoryMeta(note.category)
+const siblings = notesOf(note.category)
+const index = siblings.findIndex((item) => item.slug === note.slug)
+const previous = index > 0 ? siblings[index - 1] : undefined
+const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : undefined
+const noteKey = `${note.category}/${note.slug}`
+const minutes = readingMinutes(note)
 ---
+
 <BaseLayout
   title={`${note.title} · Learn`}
   description={note.summary}
@@ -23,29 +33,90 @@ const meta = categoryMeta(note.category)
   barSub={meta.title}
   activeCategory={note.category}
 >
-  <article data-pagefind-body class="space-y-4">
-    <header>
-      <a
-        href={`${base}/notes/${note.category}/`}
-        class="text-caption-1-medium text-text-tertiary"
-        data-pagefind-ignore
-      >
-        ← {meta.title}
-      </a>
-      <h1 class="mt-3 text-display-4-semibold text-text-primary">{note.title}</h1>
-      {note.summary && <p class="mt-2 max-w-2xl text-body-regular text-text-secondary">{note.summary}</p>}
-      {note.date && <p class="mt-1 text-caption-1-regular text-text-tertiary">{note.date}</p>}
-    </header>
+  <ReadingProgress client:load targetId="note-article" />
 
-    <div class="note-prose" set:html={html} />
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_232px]">
+    <article id="note-article" data-pagefind-body class="min-w-0 space-y-6">
+      <header class="hero-surface rounded-3xl bg-background-secondary-default p-6 sm:p-8">
+        <nav
+          aria-label="面包屑"
+          class="relative flex items-center gap-1.5 text-caption-1-medium text-text-tertiary"
+          data-pagefind-ignore
+        >
+          <a
+            href={`${base}/`}
+            class="rounded-md px-1 py-0.5 transition-colors hover:bg-background-primary-hover hover:text-text-secondary"
+          >
+            首页
+          </a>
+          <ChevronRightSmall className="size-3" />
+          <a
+            href={`${base}/notes/${note.category}/`}
+            class="rounded-md px-1 py-0.5 transition-colors hover:bg-background-primary-hover hover:text-text-secondary"
+          >
+            {meta.title}
+          </a>
+        </nav>
 
-    <footer class="mt-10 rounded-3xl bg-background-secondary-default p-5">
-      <a
-        href={`${base}/notes/${note.category}/`}
-        class="text-body-medium text-text-secondary transition-colors hover:text-text-primary"
-      >
-        ← 返回 {meta.title}
-      </a>
-    </footer>
-  </article>
+        <h1 class="relative mt-3 text-display-4-semibold text-text-primary">{note.title}</h1>
+        {note.summary && (
+          <p class="relative mt-2 max-w-2xl text-body-regular text-text-secondary">{note.summary}</p>
+        )}
+
+        <div class="relative mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            {note.date && <Chip variant="caption" color="neutral">{note.date}</Chip>}
+            <Chip variant="caption" color="neutral">约 {minutes} 分钟</Chip>
+            {note.tags.map((tag) => (
+              <Chip variant="caption" color="soft">{tag}</Chip>
+            ))}
+          </div>
+          <ReadToggle client:load noteKey={noteKey} />
+        </div>
+      </header>
+
+      <div class="note-prose" set:html={html} />
+
+      <footer class="grid gap-3 sm:grid-cols-2" data-pagefind-ignore>
+        {previous && (
+          <a
+            href={`${base}/notes/${previous.category}/${previous.slug}/`}
+            class="flex flex-col gap-1 rounded-3xl bg-background-secondary-default p-5 transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <span class="text-caption-1-medium text-text-tertiary">上一篇</span>
+            <span class="truncate text-body-medium text-text-primary">{previous.title}</span>
+          </a>
+        )}
+        {next && (
+          <a
+            href={`${base}/notes/${next.category}/${next.slug}/`}
+            class="flex flex-col gap-1 rounded-3xl bg-background-secondary-default p-5 transition-all duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:items-end sm:text-end"
+          >
+            <span class="text-caption-1-medium text-text-tertiary">下一篇</span>
+            <span class="truncate text-body-medium text-text-primary">{next.title}</span>
+          </a>
+        )}
+      </footer>
+    </article>
+
+    {headings.length > 0 && (
+      <aside class="hidden xl:block" data-pagefind-ignore>
+        <div class="sticky top-6 rounded-3xl bg-background-secondary-default p-5">
+          <p class="text-caption-1-semibold text-text-tertiary">目录</p>
+          <ul class="mt-3 space-y-1.5">
+            {headings.map((heading) => (
+              <li class={heading.depth === 3 ? 'ps-3' : ''}>
+                <a
+                  href={`#${heading.id}`}
+                  class="block truncate text-body-2-regular text-text-secondary transition-colors hover:text-text-primary"
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    )}
+  </div>
 </BaseLayout>

@@ -5,6 +5,15 @@
   color: var(--color-text-primary);
 }
 
+/* 设置页的「阅读字号」：FontSizeSync 把档位写到 <html data-font-size>。 */
+html[data-font-size='sm'] .note-prose {
+  font-size: 0.9375rem;
+}
+
+html[data-font-size='lg'] .note-prose {
+  font-size: 1.125rem;
+}
+
 .note-prose > * + * {
   margin-top: 1rem;
 }

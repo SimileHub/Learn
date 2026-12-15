@@ -1,0 +1,14 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { SettingsBoard } from '@/components/app/SettingsBoard'
+---
+
+<BaseLayout
+  title="设置 · Learn"
+  description="主题、阅读字号、每周目标与学习数据备份。"
+  barTitle="设置"
+  barSub="外观、学习目标与数据"
+  activePage="settings"
+>
+  <SettingsBoard client:load />
+</BaseLayout>

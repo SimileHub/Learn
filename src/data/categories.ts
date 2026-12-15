@@ -28,6 +28,12 @@ const CATEGORIES: Record<string, CategoryMeta> = {
     description: '排版与文档生成。',
     accent: '#8B5CF6',
   },
+  ai: {
+    title: 'AI',
+    order: 4,
+    description: '大模型、智能体与提示词。',
+    accent: '#4F46E5',
+  },
   uncategorized: {
     title: '未分类',
     order: 99,
