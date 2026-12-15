@@ -4,6 +4,7 @@ date: '2026-12-15'
 summary: BUPT_ICPC 入门题目集1 · S 题 · 递推（Fibonacci 数列）
 tags: [HUSTOJ, 递推, 动态规划]
 order: 19
+slug: S-一只小蜜蜂
 ---
 
 ## 题目

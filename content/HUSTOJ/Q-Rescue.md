@@ -33,7 +33,7 @@ For each test case, your program should output a single integer, standing for th
 
 ### 样例输入
 
-``text
+```text
 7 8
 #.#####.
 #.a#..r.
@@ -42,13 +42,13 @@ For each test case, your program should output a single integer, standing for th
 #...##..
 .#......
 ........
-``
+```
 
 ### 样例输出
 
-``text
+```text
 13
-``
+```
 
 ## 思路与数学原理
 

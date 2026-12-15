@@ -28,7 +28,7 @@ For each test case, print one line saying "To get from xx to yy takes n knight m
 
 ### 样例输入
 
-``text
+```text
 e2 e4
 a1 b2
 b2 c3
@@ -37,11 +37,11 @@ a1 h7
 h8 a1
 b1 c3
 f6 f6
-``
+```
 
 ### 样例输出
 
-``text
+```text
 To get from e2 to e4 takes 2 knight moves.
 To get from a1 to b2 takes 4 knight moves.
 To get from b2 to c3 takes 2 knight moves.
@@ -50,7 +50,7 @@ To get from a1 to h7 takes 5 knight moves.
 To get from h8 to a1 takes 6 knight moves.
 To get from b1 to c3 takes 1 knight moves.
 To get from f6 to f6 takes 0 knight moves.
-``
+```
 
 ## 思路与数学原理
 

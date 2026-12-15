@@ -28,7 +28,7 @@ Board T have C important blanks for L chessmen.
 
 ### 样例输入
 
-``text
+```text
 3 3 4
 1 2
 1 3
@@ -39,14 +39,14 @@ Board T have C important blanks for L chessmen.
 1 3
 2 1
 3 2
-``
+```
 
 ### 样例输出
 
-``text
+```text
 Board 1 have 0 important blanks for 2 chessmen.
 Board 2 have 3 important blanks for 3 chessmen.
-``
+```
 
 ## 思路与数学原理
 

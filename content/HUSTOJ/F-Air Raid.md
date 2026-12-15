@@ -38,7 +38,7 @@ The result of the program is on standard output. For each input data set the pro
 
 ### 样例输入
 
-``text
+```text
 2
 4
 3
@@ -50,14 +50,14 @@ The result of the program is on standard output. For each input data set the pro
 1 3
 1 2
 2 3
-``
+```
 
 ### 样例输出
 
-``text
+```text
 2
 1
-``
+```
 
 ## 思路与数学原理
 

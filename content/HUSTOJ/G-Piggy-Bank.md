@@ -27,7 +27,7 @@ Print exactly one line of output for each test case. The line must contain the s
 
 ### 样例输入
 
-``text
+```text
 3
 10 110
 2
@@ -41,15 +41,15 @@ Print exactly one line of output for each test case. The line must contain the s
 2
 10 3
 20 4
-``
+```
 
 ### 样例输出
 
-``text
+```text
 The minimum amount of money in the piggy-bank is 60.
 The minimum amount of money in the piggy-bank is 100.
 This is impossible.
-``
+```
 
 ## 思路与数学原理
 

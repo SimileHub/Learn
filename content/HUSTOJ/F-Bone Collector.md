@@ -27,18 +27,18 @@ One integer per line representing the maximum of the total value (this number wi
 
 ### 样例输入
 
-``text
+```text
 1
 5 10
 1 2 3 4 5
 5 4 3 2 1
-``
+```
 
 ### 样例输出
 
-``text
+```text
 14
-``
+```
 
 ## 思路与数学原理
 

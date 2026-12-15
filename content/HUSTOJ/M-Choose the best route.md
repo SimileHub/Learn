@@ -28,7 +28,7 @@ The output contains one line for each data set : the least time Kiki needs to sp
 
 ### 样例输入
 
-``text
+```text
 5 8 5
 1 2 2
 1 5 3
@@ -46,14 +46,14 @@ The output contains one line for each data set : the least time Kiki needs to sp
 2 3 2
 1
 1
-``
+```
 
 ### 样例输出
 
-``text
+```text
 1
 -1
-``
+```
 
 ## 思路与数学原理
 

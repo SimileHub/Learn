@@ -28,17 +28,17 @@ For each case of the input output a interger, the least times you have to press 
 
 ### 样例输入
 
-``text
+```text
 5 1 5
 3 3 1 2 5
 0
-``
+```
 
 ### 样例输出
 
-``text
+```text
 3
-``
+```
 
 ## 思路与数学原理
 
