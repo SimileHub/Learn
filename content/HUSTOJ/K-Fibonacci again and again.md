@@ -94,7 +94,7 @@ Nacci
    - 对每个满足 `fib[j] <= x` 的 `fib[j]`，标记 `sg[x - fib[j]]`；
    - 从小到大找第一个未标记的非负整数，作为 `sg[x]`。
 3. 循环读入 `m, n, p`，若三者全为 0 则结束。
-4. 计算 `sg[m] ^ sg[n] ^ sg[p]`，非 0 输出 `Fibo`，为 0 输出 `Nacci`。
+4. 计算 `sg[m] xor sg[n] xor sg[p]`，非 0 输出 `Fibo`，为 0 输出 `Nacci`。
 
 ## C 语言代码
 
