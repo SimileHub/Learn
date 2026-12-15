@@ -8,7 +8,7 @@
 - 名称：Learn 笔记站（`package.json` 里叫 `techlearn-notes`）。
 - 定位：按文件夹组织的 Markdown 笔记站，静态生成、免费托管、全文搜索，外加一个纯前端的「每日打卡」学习记录。
 - 线上地址：<https://similehub.github.io/learn/>，GitHub 仓库 `SimileHub/learn`，`base = /learn`。
-- 技术路线：Astro 生成静态 HTML；React 只用于需要交互的外壳组件（islands）；Tailwind v4 + 从旧站复制的 BoardUI 源码组件；Pagefind 做构建后的全文搜索。
+- 技术路线：Astro 生成静态 HTML；React 只用于需要交互的外壳组件（islands）；Tailwind v4 + 从旧站复制的 BoardUI 源码组件；Pagefind 做构建后的全文搜索；KaTeX 做数学公式排版。
 - 与旧站的关系：旧站 `SimileHub/techlearn`（React + Vite 的学习站）是样式和组件的来源。两站是独立仓库、独立部署，**不要跨仓库修改**，只在本仓库里维护。
 
 ## 2. 技术栈与版本
@@ -25,6 +25,8 @@
 | @remixicon/react | 4.9.x | 图标 |
 | gray-matter | 4.0.x | 解析 Markdown frontmatter |
 | marked | 18.x | 构建时把 Markdown 转 HTML |
+| katex | 0.19.x | 构建时渲染数学公式（KaTeX） |
+| @types/katex | 0.16.x（dev） | KaTeX 类型 |
 | pagefind | 1.6.x（dev） | 构建后生成搜索索引与前端搜索 |
 | typescript | 7.x（dev） | 类型 |
 
@@ -38,10 +40,8 @@
 ```text
 Learns/
 ├─ content/                     # 唯一的笔记内容源（文件夹 = 分类）
-│  ├─ react/hooks.md
-│  ├─ python/venv.md
-│  ├─ typst/compile.md
-│  └─ ai/deepseek.md
+│  ├─ ai/deepseek.md
+│  └─ HUSTOJ/                   # 63 篇 BUPT_ICPC 题解（C 语言）
 ├─ public/                      # 原样复制到构建产物的文件（favicon）
 ├─ src/
 │  ├─ pages/                    # 文件即路由
@@ -55,6 +55,7 @@ Learns/
 │  │  └─ 404.astro
 │  ├─ layouts/BaseLayout.astro  # 外壳：字体、样式、侧栏、顶栏、滚动区
 │  ├─ lib/notes.ts              # 读 content/、解析 frontmatter、渲染正文与目录
+│  ├─ lib/math.ts               # 数学公式识别与 KaTeX 渲染（反引号自动升级、$...$、$$...$$）
 │  ├─ lib/study.ts              # 学习记录数据层（localStorage + 跨组件同步）
 │  ├─ data/categories.ts        # 分类的显示名 / 排序 / 说明 / 强调色
 │  ├─ data/guide.ts             # 「指南」页的文案（步骤 / 原则 / 卡壳场景）
@@ -111,7 +112,8 @@ content/**/*.md
   → src/lib/notes.ts 的 import.meta.glob（eager）+ gray-matter
   → notes 数组（title/date/slug/order/tags/body）
   → 各页面 getStaticPaths 生成路由
-  → marked 把 article 正文转 HTML（renderNote 同时产出 h2/h3 锚点与目录）
+   → renderNote：expandDisplayMath 把整行反引号公式升级为 $$ 展示公式
+   → marked + KaTeX 扩展把正文转 HTML（反引号公式自动识别、$...$、$$...$$；同时产出 h2/h3 锚点与目录）
   → Astro 输出 dist/**/*.html
   → pagefind --site dist --force-language zh 生成 dist/pagefind/
 ```
@@ -129,7 +131,7 @@ content/**/*.md
 ### 5.1 位置与路由
 
 - 笔记放在 `content/<分类>/<文件名>.md`。
-- 一级文件夹就是分类；支持多级（`content/react/advanced/hooks.md` → 分类 `react/advanced`），但建议最多两层。
+- 一级文件夹就是分类；**当前只支持一级**（路由 `[category]` 是单段，不要把笔记放进二级目录；直接放在 `content/` 根目录的笔记归入 `uncategorized`）。
 - 文章 URL：`/notes/<category>/<slug>/`。
 - `slug` 默认取文件名（去掉 `.md`），可以在 frontmatter 里用 `slug` 覆盖。
 
@@ -159,13 +161,15 @@ order: 1
 ### 5.3 硬性规则
 
 1. **只改 `content/` 里的文件，不手改 `dist/`、`.astro/`、`src/lib/notes.ts` 里解析出来的常量**。
-2. 文件名用**英文小写 + 连字符**；中文标题写在 `title` 里。不要用空格。
+2. 文件名即默认 `slug`。一般笔记建议英文小写 + 连字符；HUSTOJ 题解用「字母-中文标题.md」（如 `A-数塔.md`）。空格和中文在 URL 中会被编码，能用但不简洁。**文件名不要含 `\ / : * ? " < > |`，不要以点或空格结尾**（Windows 下会出问题；必要时用 frontmatter 的 `slug` 覆盖）。不要用两个反引号写样例围栏（见下）。
 3. 同一分类内 `slug` 必须唯一（不同分类可以同名）。
 4. `date` 必须带引号写成字符串，避免 YAML 把日期解析成 Date（解析代码兼容了两种，但带引号是规范）。
 5. 正文标题从 `##` 开始：页面模板已经渲染了 `h1`（`title`），正文里再写 `#` 会出现两个一级标题。
 6. 不要在 Markdown 里写 `<script>`；不要把内容做成需要客户端渲染的格式（Pagefind 只索引构建后的 HTML）。
 7. **不要改已有分类文件夹名或已有 `slug`**，那会改变 URL、也会让已有的「已读」记录失效；除非用户明确要求，并同步更新 `src/data/categories.ts`、README、本文档。
 8. 新增内容后用 `npm run dev` 或 `npm run build` 验证；不要只写文件就宣告完成。
+9. 样例输入/输出、代码等必须用**三个反引号**的围栏代码块；围栏独占一行，前后留空行。不要用两个反引号（会变成行内代码），也不要把样例塞进一行行内代码——HUSTOJ 题解曾因此有 21 篇样例显示成行内代码。
+10. 数学公式统一由 KaTeX 渲染：反引号里的公式会自动识别；新内容推荐显式 `$...$` / `$$...$$`，不要把中文直接写进公式；详见 5.5。
 
 ### 5.4 新增分类
 
@@ -173,6 +177,18 @@ order: 1
 2. 可选：在 `src/data/categories.ts` 里登记 `title`（显示名）、`order`（排序）、`description`、`accent`；
 3. 不登记也能工作：标题会退回文件夹名，`order` 默认 50；
 4. 分类显示名用中文时，`title` 写中文，文件夹名保持英文。
+
+> HUSTOJ 的文件夹名固定为 `HUSTOJ`（大写；URL 区分大小写）；题解文件用 `字母-标题.md`（如 `A-数塔.md`），`order` 按 1308（1–25）→ 1309（26–43）→ 1310（44–63）排，不写 HDU/POJ 题号。
+
+### 5.5 数学公式（KaTeX）
+
+- 依赖 `katex`；文章页 `src/pages/notes/[category]/[slug].astro` 在 frontmatter 中 `import 'katex/dist/katex.min.css'`；逻辑在 `src/lib/math.ts`，由 `src/lib/notes.ts` 用 `new Marked({ extensions: mathExtensions })` 接入，并在 `renderNote` 中先调用 `expandDisplayMath(note.body)`。
+- **新内容推荐显式 LaTeX**：行内 `$...$`，独占一段的展示公式 `$$...$$`（前后空行）。不要把中文直接塞进 `$...$` / `$$...$$`；需要文字用 `\text{...}` 并实际检查渲染。`%`、`#`、`&` 等 LaTeX 特殊字符需要转义（`\%`、`\#`、`\&`）。
+- **老笔记兼容**：反引号里「像公式」的片段自动交给 KaTeX。`^`、`_` 的多字符上下标自动补花括号；Unicode 符号（`≤ ≥ × · → ≡ ≠ ∈ ∪ ∩ Σ ∏ ∞ …`、希腊字母）自动映射；`mod`、`xor`、`max`、`min`、`gcd`、`lcm`、`INF` 等自动转为合适的算子；导数/撇号 `x'`、`f'(x)` 可用。纯代码标识符（`scanf`、`next_permutation`、`lower_bound`、`last_end`、`edge_cnt` 等）保留等宽代码样式；围栏代码块与含中文的片段不转换。
+- **整行展示公式**：无缩进、整行只有（一个或多个）反引号公式、末尾只带 `。；，` 等标点的行，会被 `expandDisplayMath` 升级为 `$$...$$` 的居中展示公式；列表里缩进的公式仍按行内公式处理。多个公式用 `\qquad` 连接。
+- 自动转换只有在 KaTeX 能成功解析时才启用（`canRender` 校验）；不能解析时自动退回代码样式，不会产生红色报错。如果自动效果不理想，直接在 Markdown 里改成显式 `$...$`，不要把具体题目特例硬塞进 `looksLikeMath` 的黑名单/白名单里；除非确属通用规则，并在此补说明。
+- 样式在 `src/styles/note.css` 的 `.note-prose .katex`、`.katex-display`、`.math-block`；改动后至少检查公式多的页面（A-数塔、C-搬寝室等）在浅色/深色、窄屏下的显示（长公式应能横向滚动，不应撑破布局）。
+- 验收：`npm run build` 后文章 HTML 中不应出现 `katex-error`；新 `$...$` 示例与旧反引号公式都要能正常显示；Pagefind 仍能索引全部文章（当前 AI 1 + HUSTOJ 63 = 64 篇）。
 
 ## 6. 学习记录（打卡 / 已读 / 任务）
 
@@ -286,6 +302,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 - Markdown 渲染后的排版在 `src/styles/note.css` 的 `.note-prose` 下，改动会影响**所有**文章。
 - 改 `.note-prose` 时同时看 `src/styles/typography.css` 的字号/行高基线，保持「1rem / 1.85 行高」的阅读风格。
 - 不要给文章正文加 `overflow: hidden`、`height` 等会截断内容的样式。
+- 数学公式：KaTeX 自带 CSS 在文章页引入；`note.css` 的 `.note-prose .katex` / `.katex-display` / `.math-block` 控制公式字号、居中与横向滚动。不要给 `.note-prose` 加会裁剪公式的 `overflow`。
 
 ### 8.6 布局陷阱（踩过的坑）
 
@@ -341,6 +358,7 @@ npm run preview    # 本地预览构建产物
    - 深色模式切换正常（侧栏底部按钮）；
    - 页面**没有横向滚动条**，浏览器滚轮只滚内容区（`document.documentElement.scrollHeight === innerHeight`）；
    - `/learn/search/` 能搜到新文章（**先 build 再 preview**）；
+   - 公式页正常显示：行内/展示公式都按数学排版、没有 `katex-error`；样例输入/输出是代码块而不是行内代码；
    - 不存在的路径显示 404 页；
    - 浏览器控制台没有 error；
 3. `git status --short` 只包含预期文件；不应出现 `dist/`、`.astro/`、`node_modules/`、截图等；
@@ -369,10 +387,10 @@ npm run preview    # 本地预览构建产物
 
 ### 加一篇笔记
 
-1. 在 `content/<分类>/` 新建 `<slug>.md`，写 frontmatter 和正文；
-2. 跑 `npm run dev` 或 `npm run build` 确认无报错；
-3. 需要搜索到它的话，先 `npm run build` 再 `preview` 验证；
-4. 提交（只提交 `content/` 下的新文件）。
+1. 在 `content/<分类>/` 新建 `<文件名>.md`（文件名即默认 slug；命名规则见 5.1–5.3），写 frontmatter 与正文；
+2. 标题从 `##` 起；样例/代码用三个反引号的围栏代码块；公式用 `$...$` / `$$...$$`（老笔记的反引号公式自动识别）；
+3. 跑 `npm run build`（必要时 `npm run preview`）确认页面、公式、Pagefind 索引都正常；只写文件不 build 不算完成；
+4. 提交（内容变更）；按第 10.1 的清单核对。
 
 ### 加一个分类
 
@@ -424,7 +442,8 @@ npm run preview    # 本地预览构建产物
 ## 15. 已知限制与注意
 
 - 没有自动化测试、没有 ESLint/Prettier 配置；若要加，需同时更新本文件与 README。
-- 学习记录只在本地浏览器：换设备、换浏览器、清站点数据都会丢；没有导出/导入功能（需要的话另加）。
+- 学习记录只在本地浏览器：换设备、换浏览器、清站点数据都会丢；设置页已有导出 / 导入 / 清空，但不要把本地存储当作账号数据。
+- 数学公式的反引号自动识别是启发式的：含中文的公式说明、代码风格标识符会保持等宽；需要严格排版时请改写为显式 `$...$` / `$$...$$`。KaTeX 不负责中文排版，也不要把中文直接写进数学模式。
 - 文章数量：`import.meta.glob` 使用 `eager: true`，所有正文都会进入构建产物。几百篇没有问题；如果到上千篇，考虑懒加载/拆包或迁移到 Astro content collections，并重新评估 Pagefind 索引。
 - 搜索是构建时索引：`dev` 模式下新内容的搜索要等一次 `build` 后才准确。
 - 日期由 gray-matter 解析；`date: 2026-12-14` 不加引号时会被解析为 Date，代码已兼容，但规范要求带引号。

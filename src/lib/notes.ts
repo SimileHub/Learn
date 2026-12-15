@@ -1,6 +1,7 @@
 import matter from 'gray-matter'
-import { marked } from 'marked'
+import { Marked } from 'marked'
 import { categoryMeta } from '@/data/categories'
+import { expandDisplayMath, mathExtensions } from './math'
 
 export interface Note {
   category: string
@@ -93,12 +94,15 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+// 公式渲染：行内代码会自动识别数学片段并交给 KaTeX；也支持 $...$ / $$...$$。
+const markdown = new Marked({ extensions: mathExtensions })
+
 /**
  * Markdown → HTML，并给正文里的 h2 / h3 加上锚点 id。
  * 返回的 headings 直接用来渲染文章页的目录。
  */
 export function renderNote(note: Note): { html: string; headings: NoteHeading[] } {
-  const raw = marked.parse(note.body) as string
+  const raw = markdown.parse(expandDisplayMath(note.body)) as string
   const headings: NoteHeading[] = []
   const used = new Map<string, number>()
 

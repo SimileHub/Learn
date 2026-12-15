@@ -82,6 +82,29 @@ html[data-font-size='lg'] .note-prose {
   background: transparent;
 }
 
+/* KaTeX 数学公式：正文里的行内公式稍微放大；整行公式居中、可横向滚动。 */
+.note-prose .katex {
+  font-size: 1.08em;
+  line-height: 1.2;
+}
+
+.note-prose .katex-display {
+  margin: 0;
+  padding: 0.35rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.note-prose .katex-display > .katex {
+  font-size: 1.15em;
+}
+
+.note-prose .math-block {
+  margin: 1.1rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 .note-prose table {
   width: 100%;
   border-collapse: collapse;
