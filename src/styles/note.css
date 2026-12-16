@@ -3,6 +3,8 @@
   font-size: 1rem;
   line-height: 1.85;
   color: var(--color-text-primary);
+  /* 长标识符、长行内代码不撑破正文 */
+  overflow-wrap: break-word;
 }
 
 /* 设置页的「阅读字号」：FontSizeSync 把档位写到 <html data-font-size>。 */
@@ -18,11 +20,15 @@ html[data-font-size='lg'] .note-prose {
   margin-top: 1rem;
 }
 
+/* ---------- 标题 ---------- */
 .note-prose h2 {
-  margin-top: 2.25rem;
+  margin-top: 2.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-separator-border);
   font-size: 1.375rem;
   font-weight: 600;
   line-height: 1.45;
+  scroll-margin-top: 5rem;
 }
 
 .note-prose h3 {
@@ -30,14 +36,44 @@ html[data-font-size='lg'] .note-prose {
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.5;
+  scroll-margin-top: 5rem;
 }
 
+.note-prose h4 {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* ---------- 文字与链接 ---------- */
 .note-prose a {
   color: var(--color-accent-600);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
+.note-prose a:hover {
+  color: var(--color-accent-500);
+}
+
+.note-prose strong {
+  font-weight: 600;
+}
+
+.note-prose hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-separator-border);
+}
+
+.note-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+/* ---------- 列表 ---------- */
 .note-prose ul,
 .note-prose ol {
   padding-left: 1.5rem;
@@ -55,59 +91,155 @@ html[data-font-size='lg'] .note-prose {
   margin-top: 0.25rem;
 }
 
+.note-prose li > ul,
+.note-prose li > ol {
+  margin-top: 0.25rem;
+}
+
+.note-prose li::marker {
+  color: var(--color-text-tertiary);
+}
+
+/* ---------- 引用块：题目信息卡 ---------- */
 .note-prose blockquote {
-  border-left: 3px solid var(--color-separator-border);
-  padding-left: 1rem;
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--color-accent-500);
+  border-radius: 0 0.75rem 0.75rem 0;
+  background: var(--color-background-secondary-default);
   color: var(--color-text-secondary);
 }
 
+.note-prose blockquote > * + * {
+  margin-top: 0.25rem;
+}
+
+/* 引用里按源码换行显示：题目信息通常一行一条（时间限制 / 内存限制 / 竞赛）。 */
+.note-prose blockquote p {
+  white-space: pre-line;
+}
+
+/* ---------- 行内代码 ---------- */
 .note-prose code {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-variant-ligatures: none;
   font-size: 0.875em;
-  padding: 0.1em 0.35em;
-  border-radius: 4px;
+  padding: 0.12em 0.4em;
+  border-radius: 0.375rem;
+  background: var(--color-background-tertiary-default);
+  color: var(--color-text-primary);
+}
+
+/* ---------- 代码块（Shiki 高亮） ---------- */
+.note-prose .code-block {
+  margin: 1.25rem 0;
+  border: 1px solid var(--color-separator-border);
+  border-radius: 0.875rem;
+  overflow: hidden;
+}
+
+.note-prose .code-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+  border-bottom: 1px solid var(--color-separator-border);
   background: var(--color-background-tertiary-default);
 }
 
+.note-prose .code-block-lang {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.note-prose .code-block-copy {
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.note-prose .code-block-copy:hover {
+  background: var(--color-background-primary-default);
+  color: var(--color-text-primary);
+}
+
+.note-prose .code-block-copy:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-border-focus-ring);
+}
+
 .note-prose pre {
-  padding: 1rem;
-  border-radius: 0.75rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
   overflow-x: auto;
+  font-size: 0.875em;
+  line-height: 1.7;
+  tab-size: 4;
   background: var(--color-background-secondary-default);
-  border: 1px solid var(--color-separator-border);
 }
 
 .note-prose pre code {
   padding: 0;
+  border-radius: 0;
   background: transparent;
+  font-size: inherit;
+  color: inherit;
 }
 
-/* KaTeX 数学公式：正文里的行内公式稍微放大；整行公式居中、可横向滚动。 */
+/* Shiki 把深色主题写在 --shiki-dark / --shiki-dark-bg 里，切主题不用重新构建。 */
+.dark .note-prose pre.shiki {
+  background-color: var(--shiki-dark-bg) !important;
+  color: var(--shiki-dark) !important;
+}
+
+.dark .note-prose pre.shiki span {
+  color: var(--shiki-dark) !important;
+}
+
+/* ---------- KaTeX 数学公式 ---------- */
 .note-prose .katex {
-  font-size: 1.08em;
+  font-size: 1.06em;
   line-height: 1.2;
 }
 
 .note-prose .katex-display {
   margin: 0;
-  padding: 0.35rem 0;
+  padding: 0.25rem 0;
   overflow-x: auto;
   overflow-y: hidden;
 }
 
 .note-prose .katex-display > .katex {
-  font-size: 1.15em;
+  font-size: 1.12em;
 }
 
+/* 独占一行的展示公式：给一块浅色底，和正文区分开；长公式可横向滚动。 */
 .note-prose .math-block {
-  margin: 1.1rem 0;
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--color-background-secondary-default);
   overflow-x: auto;
   overflow-y: hidden;
 }
 
+/* ---------- 表格 ---------- */
 .note-prose table {
   width: 100%;
+  margin: 1.25rem 0;
   border-collapse: collapse;
   font-size: 0.9375rem;
 }

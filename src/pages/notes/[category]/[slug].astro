@@ -17,7 +17,7 @@ export function getStaticPaths() {
 
 const { note } = Astro.props
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const { html, headings } = renderNote(note)
+const { html, headings } = await renderNote(note)
 const meta = categoryMeta(note.category)
 const siblings = notesOf(note.category)
 const index = siblings.findIndex((item) => item.slug === note.slug)
@@ -78,6 +78,33 @@ const minutes = readingMinutes(note)
       </header>
 
       <div class="note-prose" set:html={html} />
+
+      <script>
+        // 代码块的复制按钮：事件委托，新增代码块不用重新绑定。
+        document.addEventListener('click', async (event) => {
+          const target = event.target as HTMLElement | null
+          const button = target?.closest<HTMLButtonElement>('[data-copy]')
+          if (!button) return
+          const code = button.closest('.code-block')?.querySelector('pre code')?.textContent ?? ''
+          if (!code) return
+          try {
+            await navigator.clipboard.writeText(code)
+          } catch {
+            const area = document.createElement('textarea')
+            area.value = code
+            area.style.position = 'fixed'
+            area.style.opacity = '0'
+            document.body.append(area)
+            area.select()
+            document.execCommand('copy')
+            area.remove()
+          }
+          button.textContent = '已复制'
+          window.setTimeout(() => {
+            button.textContent = '复制'
+          }, 1600)
+        })
+      </script>
 
       <footer class="grid gap-3 sm:grid-cols-2" data-pagefind-ignore>
         {previous && (

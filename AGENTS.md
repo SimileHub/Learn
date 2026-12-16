@@ -27,6 +27,7 @@
 | marked | 18.x | 构建时把 Markdown 转 HTML |
 | katex | 0.19.x | 构建时渲染数学公式（KaTeX） |
 | @types/katex | 0.16.x（dev） | KaTeX 类型 |
+| shiki | 4.6.x | 构建时给围栏代码块做语法高亮（浅色 / 深色双主题） |
 | pagefind | 1.6.x（dev） | 构建后生成搜索索引与前端搜索 |
 | typescript | 7.x（dev） | 类型 |
 
@@ -90,7 +91,7 @@ Learns/
 
 | 组件 | 作用 |
 | --- | --- |
-| `NotesSidebar.tsx` / `NotesTopBar.tsx` | 导航外壳：分类编号徽章、已读/总数、连续天数、今日打卡胶囊、窄屏抽屉 |
+| `NotesSidebar.tsx` / `NotesTopBar.tsx` | 导航外壳：分类编号徽章、已读/总数与总进度条、展开分类时把当前文章滚到可视区、连续天数、今日打卡胶囊、窄屏抽屉 |
 | `HomeBoard.tsx` | 首页上半部分：问候与今日目标圆环、指标行、继续学习、今日计划、打卡热力图 |
 | `CheckInBoard.tsx` | 打卡页：月历、选中日详情、统计与里程碑、最近记录、今日任务 |
 | `MonthCalendar.tsx` | 打卡页月历（可翻月、选中日、未来的日期不可选） |
@@ -112,8 +113,9 @@ content/**/*.md
   → src/lib/notes.ts 的 import.meta.glob（eager）+ gray-matter
   → notes 数组（title/date/slug/order/tags/body）
   → 各页面 getStaticPaths 生成路由
-   → renderNote：expandDisplayMath 把整行反引号公式升级为 $$ 展示公式
-   → marked + KaTeX 扩展把正文转 HTML（反引号公式自动识别、$...$、$$...$$；同时产出 h2/h3 锚点与目录）
+   → renderNote（async，页面里要 await）：expandDisplayMath 把整行反引号公式升级为 $$ 展示公式
+   → marked（breaks: true）+ KaTeX 扩展把正文转 HTML（反引号公式自动识别、$...$、$$...$$；同时产出 h2/h3 锚点与目录）
+   → highlightBlocks 用 Shiki 把 <pre><code> 换成高亮代码块（语言标签 + 复制按钮）
   → Astro 输出 dist/**/*.html
   → pagefind --site dist --force-language zh 生成 dist/pagefind/
 ```
@@ -170,6 +172,10 @@ order: 1
 8. 新增内容后用 `npm run dev` 或 `npm run build` 验证；不要只写文件就宣告完成。
 9. 样例输入/输出、代码等必须用**三个反引号**的围栏代码块；围栏独占一行，前后留空行。不要用两个反引号（会变成行内代码），也不要把样例塞进一行行内代码——HUSTOJ 题解曾因此有 21 篇样例显示成行内代码。
 10. 数学公式统一由 KaTeX 渲染：反引号里的公式会自动识别；新内容推荐显式 `$...$` / `$$...$$`，不要把中文直接写进公式；详见 5.5。
+11. 围栏代码块要写语言标记（` ```c `、` ```text `）：没有标记就没有语法高亮，语言标签会显示成「文本」。样例输入/输出用 `text`。
+12. **源码里的换行会渲染成换行**（marked 开了 `breaks`）。题目原文按行给的图例、对话、输入格式会保留分行；反过来，不要把一个自然段手动折成多行。
+13. 引用块（`>`）里按行写的内容会保留换行（`note.css` 的 `white-space: pre-line`），题目信息一行一条即可。
+14. **标题（`##` / `###`）里不要放公式**：右侧目录取的是纯文本，公式会显示成 LaTeX 源码。
 
 ### 5.4 新增分类
 
@@ -187,8 +193,29 @@ order: 1
 - **老笔记兼容**：反引号里「像公式」的片段自动交给 KaTeX。`^`、`_` 的多字符上下标自动补花括号；Unicode 符号（`≤ ≥ × · → ≡ ≠ ∈ ∪ ∩ Σ ∏ ∞ …`、希腊字母）自动映射；`mod`、`xor`、`max`、`min`、`gcd`、`lcm`、`INF` 等自动转为合适的算子；导数/撇号 `x'`、`f'(x)` 可用。**公式里混排的中文会自动包进 `\text{...}`**（例如 `result ≡ d^{N 已处理的低位}`、`T_i 对 K_min`、`c = N - 成功合并次数`、`f_大`）；`#` 转义为 `\#`（如集合基数 `#{...}`）。纯代码标识符（`scanf`、`next_permutation`、`lower_bound`、`last_end`、`edge_cnt` 等）保留等宽代码样式；围栏代码块不转换。
 - **整行展示公式**：无缩进、整行只有（一个或多个）反引号公式、末尾只带 `。；，` 等标点的行，会被 `expandDisplayMath` 升级为 `$$...$$` 的居中展示公式；列表里缩进的公式仍按行内公式处理。多个公式用 `\qquad` 连接。
 - 自动转换只有在 KaTeX 能成功解析时才启用（`canRender` 校验）；不能解析时自动退回代码样式，不会产生红色报错。如果自动效果不理想，直接在 Markdown 里改成显式 `$...$`，不要把具体题目特例硬塞进 `looksLikeMath` 的黑名单/白名单里；除非确属通用规则，并在此补说明。
-- 样式在 `src/styles/note.css` 的 `.note-prose .katex`、`.katex-display`、`.math-block`；改动后至少检查公式多的页面（A-数塔、C-搬寝室等）在浅色/深色、窄屏下的显示（长公式应能横向滚动，不应撑破布局）。
+- 样式在 `src/styles/note.css` 的 `.note-prose .katex`、`.katex-display`、`.math-block`（独占一行的展示公式带浅色底与圆角）；改动后至少检查公式多的页面（A-数塔、C-搬寝室等）在浅色/深色、窄屏下的显示（长公式应能横向滚动，不应撑破布局）。
 - 验收：`npm run build` 后文章 HTML 中不应出现 `katex-error`；新 `$...$` 示例与旧反引号公式都要能正常显示；Pagefind 仍能索引全部文章（当前 AI 1 + HUSTOJ 63 = 64 篇）。
+
+### 5.6 代码块（Shiki 语法高亮）
+
+- 依赖 `shiki`；逻辑在 `src/lib/notes.ts` 的 `highlightCode` / `highlightBlocks`，样式在 `src/styles/note.css` 的 `.code-block`。
+- **高亮在 marked 渲染之后做**：marked 的同步渲染器不会等待 Promise，用异步 renderer 会把代码块渲染成 `[object Promise]`（踩过）。所以流程是 `markdown.parse` → `highlightBlocks` 逐个替换 `<pre><code>` → 再给 h2/h3 加锚点。`renderNote` 因此是 **async**，页面里必须 `await renderNote(note)`。
+- 输出结构：
+
+  ```html
+  <div class="code-block" data-lang="c">
+    <div class="code-block-head" data-pagefind-ignore>
+      <span class="code-block-lang">C</span>
+      <button type="button" class="code-block-copy" data-copy aria-label="复制代码">复制</button>
+    </div>
+    <pre class="shiki shiki-themes github-light github-dark" style="…">…</pre>
+  </div>
+  ```
+
+- 主题固定 `github-light` / `github-dark`：Shiki 把深色值写进 `--shiki-dark` / `--shiki-dark-bg`，`note.css` 在 `.dark` 下切换，**切主题不需要重新构建**。换主题只改 `highlightCode` 里的 `themes`，改完重新 build 并在浅色/深色各看一遍。
+- 语言标签的显示名在 `CODE_LANG_LABEL`（`c → C`、`text → 文本`…），没登记的按原样大写；Shiki 不认识的语言会自动退回纯文本代码块，**不会让构建失败**。
+- 复制按钮由文章页 `[slug].astro` 里的内联脚本用事件委托处理（`[data-copy]`），新增代码块不用重新绑定；`navigator.clipboard` 失败时退回 `execCommand`。
+- 代码块里的内容不参与公式识别；行内代码是否升级为公式由 `math.ts` 决定（见 5.5）。
 
 ## 6. 学习记录（打卡 / 已读 / 任务）
 
@@ -299,10 +326,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 ### 8.5 长文正文样式
 
-- Markdown 渲染后的排版在 `src/styles/note.css` 的 `.note-prose` 下，改动会影响**所有**文章。
-- 改 `.note-prose` 时同时看 `src/styles/typography.css` 的字号/行高基线，保持「1rem / 1.85 行高」的阅读风格。
-- 不要给文章正文加 `overflow: hidden`、`height` 等会截断内容的样式。
-- 数学公式：KaTeX 自带 CSS 在文章页引入；`note.css` 的 `.note-prose .katex` / `.katex-display` / `.math-block` 控制公式字号、居中与横向滚动。不要给 `.note-prose` 加会裁剪公式的 `overflow`。
+- Markdown 渲染后的排版都在 `src/styles/note.css` 的 `.note-prose` 下，改动会影响**所有**文章；改完至少在 3 篇示例文章上检查（公式多的 A-数塔、代码多的 C-搬寝室、有表格的页面），浅色/深色各看一遍。
+- 改 `.note-prose` 时同时看 `src/styles/typography.css` 的字号/行高基线，保持「1rem / 1.85 行高」的阅读风格；`overflow-wrap: break-word` 负责长标识符不撑破正文，不要删。
+- 现状（改动前先看这里）：
+  - 标题：`h2` 带底部细线，`h2` / `h3` 有 `scroll-margin-top`，目录跳转不会被顶栏挡住；
+  - 引用块：题目信息卡（左侧 accent 竖线 + 浅底 + `white-space: pre-line` 保留源码换行）；
+  - 行内代码：浅底圆角 chip，用 `--font-mono` 且关闭连字；
+  - 代码块：`.code-block`（头部语言标签 + 复制按钮）包住 `pre.shiki`，深色模式用 `--shiki-dark` / `--shiki-dark-bg`；
+  - 公式：`.note-prose .katex` / `.katex-display` / `.math-block` 控制字号、居中与横向滚动，`.math-block` 带浅色底。
+- 不要给文章正文加 `overflow: hidden`、`height` 等会截断内容的样式，也不要给 `.note-prose` 加会裁剪公式的 `overflow`。
 
 ### 8.6 布局陷阱（踩过的坑）
 
@@ -338,16 +370,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 npm install
 npm run dev        # 开发服务器，默认 http://localhost:4321/learn/
 npm run build      # astro build + pagefind，产物在 dist/
+npm run audit      # 扫描 dist/notes 里的正文渲染问题（只读，先 build）
 npm run preview    # 本地预览构建产物
 ```
 
 - Node 用 24；CI 同样用 24。Windows 上如果 PowerShell 拦 `npm.ps1`，用 `npm.cmd`。
 - 如遇沙箱/权限导致 Astro 遥测写 `%APPDATA%` 失败，可临时设 `ASTRO_TELEMETRY_DISABLED=1`。
 - **没有自动化测试**；验收靠下面的清单。改完必须自己跑一遍。
+- `npm run audit`（`scripts/audit-notes.mjs`）是构建后的体检脚本：统计公式/代码块数量，并报告「必须修」（`katex-error`、代码块没高亮或没头部、正文出现 h1、标题里有公式、残留 LaTeX 命令、「样例」标题后面不是代码块）与「建议人工确认」（像样例数据的行内代码、超长代码行、同一段里成对的 `$`）。有「必须修」时退出码为 1。
 
 ### 10.1 提交前检查清单
 
-1. `npm run build` 退出码 0（同时会生成 Pagefind 索引）；
+1. `npm run build` 退出码 0（同时会生成 Pagefind 索引）；`npm run audit` 没有「必须修」项；
 2. `npm run preview` 下检查：
    - `/learn/`、`/learn/checkin/`、`/learn/guide/`、`/learn/settings/`、`/learn/notes/<分类>/`、文章页、`/learn/search/` 都能打开；
    - 设置页能切主题 / 阅读字号 / 每周目标，能导出备份；
@@ -359,6 +393,7 @@ npm run preview    # 本地预览构建产物
    - 页面**没有横向滚动条**，浏览器滚轮只滚内容区（`document.documentElement.scrollHeight === innerHeight`）；
    - `/learn/search/` 能搜到新文章（**先 build 再 preview**）；
    - 公式页正常显示：行内/展示公式都按数学排版、没有 `katex-error`；样例输入/输出是代码块而不是行内代码；
+   - 代码块有语言标签与彩色高亮，浅色/深色两套配色都对，复制按钮点了会变成「已复制」；
    - 不存在的路径显示 404 页；
    - 浏览器控制台没有 error；
 3. `git status --short` 只包含预期文件；不应出现 `dist/`、`.astro/`、`node_modules/`、截图等；
@@ -417,6 +452,7 @@ npm run preview    # 本地预览构建产物
 
 - 只改 `src/styles/note.css` 的 `.note-prose` 规则，并在 3 种示例文章上检查；
 - 不要改 `typography.css` 里的全局文字类，除非确认所有页面都接受。
+- 改完跑 `npm run build && npm run audit`，再看浅色/深色各一页。
 
 ### 升级依赖
 

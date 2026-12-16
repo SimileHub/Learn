@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist --force-language zh",
+    "audit": "node scripts/audit-notes.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
+    "shiki": "^4.6.1",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
