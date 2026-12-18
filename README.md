@@ -138,6 +138,7 @@ order: 1
 - **展示公式**（`$$...$$` 或整行反引号公式）独占一块浅色底，长公式可以横向滚动。
 - **标题里不要放公式**：右侧目录取的是纯文本，公式会显示成 LaTeX 源码。
 - 行内代码是浅底圆角样式，用 Cascadia Code 并关闭编程连字（`!=`、`<=`、`->` 按原样显示）。
+- 代码区底色是比页面深一档的浅灰（头部再深一档），不是纯白；深色下跟随 Shiki 主题的底色。
 - 以上排版都在 `src/styles/note.css` 的 `.note-prose` 下，改动会影响所有文章；实现细节见 `AGENTS.md` 的 5.6 与 8.5。
 
 ## 字体
@@ -148,7 +149,7 @@ order: 1
 
 ## 每日打卡
 
-- 首页 `/` 是学习看板：问候语 + 今日目标圆环、指标行、继续学习、今日计划、近一年打卡热力图，下面是分类网格和最近更新。
+- 首页 `/` 是学习看板：问候语 + 今日目标圆环、指标行、「今天」卡片（当前笔记 + 今日计划 + 接下来读）、近一年打卡热力图，下面是分类网格和最近更新。
 - `/checkin/` 是打卡页：月历里点任意一天查看详情，今天打卡、漏掉的日子补卡；右侧是连续天数等统计和里程碑，下面是最近记录与今日任务。
 - `/guide/` 是指南：怎么用这个站、和 AI 协作的六条原则、卡壳时先看什么。
 - `/settings/` 是设置：主题、阅读字号、每周打卡目标，以及学习数据的导出 / 导入 / 清空。
@@ -180,7 +181,7 @@ npm run preview   # 预览构建产物
 - `src/components/app/`：本站自己的组件（侧栏、顶栏、看板、打卡、热力图、已读等）；
 - `src/components/base|application|foundations/`：从旧站复制的 BoardUI 组件源码；
 - `src/layouts/BaseLayout.astro`：外壳与字体引入（Inter、Cascadia Code）；
-- `src/styles/`：主题 token、排版、Markdown 正文样式（`note.css`，含 KaTeX 版式与代码字体）、小部件样式；
+- `src/styles/`：主题 token、排版、Markdown 正文样式（`note.css`，含 KaTeX 版式与代码字体）、小部件样式，以及观感覆盖层 `refine.css`（页面/卡片/内嵌三层表面、卡片发丝边、圆角与阴影、ghost 按钮灰阶）；
 - `public/`：favicon 等原样复制的静态资源；
 - `.github/workflows/pages.yml`：GitHub Actions 构建与部署。
 

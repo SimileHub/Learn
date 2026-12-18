@@ -35,7 +35,7 @@ export function NotesTopBar({ title, sub, base, groups, activeCategory, activePa
   }, [base])
 
   const pill = cx(
-    'flex h-8 items-center gap-2 rounded-full bg-background-secondary-default px-3 text-body-2-regular text-text-tertiary',
+    'flex h-8 items-center gap-2 rounded-full border border-separator-border bg-background-secondary-default px-3 text-body-2-regular text-text-tertiary',
     'hover:bg-background-secondary-hover',
     'outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring',
   )

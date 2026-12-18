@@ -66,7 +66,7 @@ Learns/
 │  │  ├─ base/                  # BoardUI 基础组件（源码复制）
 │  │  ├─ application/           # 主题切换、统计卡等应用级组件
 │  │  └─ foundations/           # 方向、滚动渐隐、模板文案等
-│  ├─ styles/                   # theme.css / typography.css / globals.css / note.css / widgets.css
+│  ├─ styles/                   # theme.css / typography.css / globals.css / note.css / widgets.css / refine.css
 │  └─ utils/cx.ts、directional-icon.ts
 ├─ .github/workflows/pages.yml  # CI：构建并部署 GitHub Pages
 ├─ astro.config.mjs             # site、base、React 集成、Tailwind 插件、@ 别名
@@ -92,7 +92,7 @@ Learns/
 | 组件 | 作用 |
 | --- | --- |
 | `NotesSidebar.tsx` / `NotesTopBar.tsx` | 导航外壳：分类编号徽章、已读/总数与总进度条、展开分类时把当前文章滚到可视区、连续天数、今日打卡胶囊、窄屏抽屉 |
-| `HomeBoard.tsx` | 首页上半部分：问候与今日目标圆环、指标行、继续学习、今日计划、打卡热力图 |
+| `HomeBoard.tsx` | 首页上半部分：问候与今日目标圆环、指标行、「今天」卡片（左侧当前笔记面板 + 右侧今日计划（输入、计划列表或提示、本周目标）+ 下方通栏「接下来读」队列，队列行的「＋」把笔记加入今日计划）、打卡热力图。卡片内只用一块内嵌面板，列表行用发丝线分隔，不要再层层套灰色小块 |
 | `CheckInBoard.tsx` | 打卡页：月历、选中日详情、统计与里程碑、最近记录、今日任务 |
 | `MonthCalendar.tsx` | 打卡页月历（可翻月、选中日、未来的日期不可选） |
 | `CheckInModal.tsx` | 打卡 / 补卡 / 编辑打卡记录的弹窗 |
@@ -304,12 +304,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 ### 8.2 颜色与排版
 
 - 只用语义 token：`text-text-primary/secondary/tertiary`、`bg-background-primary-default`、`bg-background-secondary-default`、`bg-background-tertiary-default`、`bg-background-inner-default`、`border-border-button-default`、`border-separator-border`、`bg-accent-500/600`、`text-accent-500/600`、`text-foreground-icon-secondary/tertiary` 等。
-- 不写 hex 或 Tailwind 调色板类（`text-gray-500`、`bg-blue-600`）。分类配置里的 `accent` 是数据，不是样式；分类徽章通过 `widgets.css` 的 `.cat-badge` + `--cat-color` 变量着色。
+- 不写 hex 或 Tailwind 调色板类（`text-gray-500`、`bg-blue-600`）。分类配置里的 `accent` 是数据，不是样式；分类徽章通过 `widgets.css` 的 `.cat-badge` + `--cat-color` 变量着色。唯一可以写 hex 的地方是 `src/styles/refine.css`（token 覆盖层）。
 - 文字只用组合工具类：`text-title-3-semibold`、`text-body-medium`、`text-body-regular`、`text-caption-1-regular`、`text-display-4-semibold` 等。不要自己叠 `text-sm font-medium leading-5`。
 - **新增 `text-*` 样式必须同步登记到 `src/utils/cx.ts`**：`tailwind-merge` 不认识自定义的文字工具类，会把它当颜色类删掉。
 - 类名合并用 `cx()`；组件内条件类名都用它。
 - 圆角：卡片/面板 `rounded-3xl`；输入框、菜单行 `rounded-md` 到 `rounded-xl`；胶囊 `rounded-full`。
-- 阴影：卡片 hover 用 `hover:shadow-md`，侧栏用 `shadow-sidebar`，选中导航行用 `shadow-nav-selected`，内嵌块用 `shadow-card`。
+- 阴影：卡片 hover 用 `hover:shadow-md`，侧栏用 `shadow-sidebar`，内嵌块用 `shadow-card`（`shadow-nav-selected` 已不再使用：侧栏选中态改成灰底 + 强调色图标）。
+- **`src/styles/refine.css` 是 token 覆盖层**（在 `BaseLayout` 里于 `globals` / `note` / `widgets` 之后引入）：把表面收敛成「页面浅灰 / 卡片纯白 / 内嵌块回到页面色」三层；给「圆角 + 次级背景」的卡片统一补 1px 发丝边（`.rounded-3xl.bg-background-secondary-default`、`.rounded-2xl.bg-background-secondary-default`，因此 BoardUI 的统计卡不用改源码）；`--radius-3xl` 收到 `1.25rem`；阴影调轻；ghost 按钮改成透明 + 灰阶悬停；另加选区色与细滚动条。**要调整体观感改这里，不要改 `theme.css` 或 BoardUI 组件源码。**
+- 覆盖 token 时**浅色 `:root` 与 `.dark` 两个块必须同时写**：`refine.css` 的 `:root` 排在 `theme.css` 的 `.dark` 之后，两者特异性相同，漏写 `.dark` 会让深色模式退回浅色值（表现为深色下卡片变白）。
 - 焦点态：`outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring`。
 - 间距用 Tailwind 的间距刻度，优先 `flex/gap`；方向性间距用 `ms/me/ps/pe`，不要用 `ml/mr` 混用。
 
@@ -333,6 +335,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
   - 引用块：题目信息卡（左侧 accent 竖线 + 浅底 + `white-space: pre-line` 保留源码换行）；
   - 行内代码：浅底圆角 chip，用 `--font-mono` 且关闭连字；
   - 代码块：`.code-block`（头部语言标签 + 复制按钮）包住 `pre.shiki`，深色模式用 `--shiki-dark` / `--shiki-dark-bg`；
+  - 代码区底色由 `refine.css` 的 `--color-note-code-background` / `--color-note-code-head-background` 控制：浅色用第三层表面（Shiki 内联写的 `background-color:#fff` 被 `note.css` 的 `!important` 覆盖），深色跟随 Shiki 主题；**不要在 `highlightCode` 里改底色**。
   - 公式：`.note-prose .katex` / `.katex-display` / `.math-block` 控制字号、居中与横向滚动，`.math-block` 带浅色底。
 - 不要给文章正文加 `overflow: hidden`、`height` 等会截断内容的样式，也不要给 `.note-prose` 加会裁剪公式的 `overflow`。
 

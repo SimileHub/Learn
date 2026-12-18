@@ -175,7 +175,7 @@ export function CheckInBoard({ notes }: { notes: CheckInNote[] }) {
           <section className="rounded-3xl bg-background-secondary-default p-5">
             <dl className="grid grid-cols-2 gap-2">
               {tiles.map((tile) => (
-                <div key={tile.label} className="rounded-2xl bg-background-primary-default p-3 shadow-card">
+                <div key={tile.label} className="rounded-2xl bg-background-inner-default p-3">
                   <dt className="text-caption-1-medium text-text-tertiary">{tile.label}</dt>
                   <dd className="mt-1 text-title-1-semibold text-text-primary">
                     {tile.value}
@@ -197,7 +197,7 @@ export function CheckInBoard({ notes }: { notes: CheckInNote[] }) {
                       'rounded-full px-2.5 py-1 text-caption-1-medium',
                       longest >= days
                         ? 'bg-status-lime-background text-status-lime-text'
-                        : 'bg-background-primary-default text-text-tertiary',
+                        : 'bg-background-tertiary-default text-text-tertiary',
                     )}
                   >
                     {days} 天
@@ -226,7 +226,7 @@ export function CheckInBoard({ notes }: { notes: CheckInNote[] }) {
                       setCursor({ year: date.getFullYear(), month: date.getMonth() })
                       setSelected(key)
                     }}
-                    className="flex w-full flex-col gap-1.5 rounded-2xl bg-background-primary-default p-3.5 text-start shadow-card transition-colors outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                    className="flex w-full flex-col gap-1.5 rounded-2xl bg-background-inner-default p-3.5 text-start transition-colors outline-none hover:bg-background-tertiary-default focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   >
                     <span className="flex w-full items-center justify-between gap-3">
                       <span className="text-body-medium text-text-primary">{formatDay(key)}</span>

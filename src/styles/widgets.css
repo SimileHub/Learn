@@ -1,36 +1,7 @@
 /* 页面级的小部件样式：首页/打卡页的装饰、已读标记、热力图。
  * 颜色一律走 theme.css 的语义变量，不写 hex。 */
 
-/* 首页与打卡页头部的光晕：强调色 + 模糊，明暗模式都靠透明度生效。 */
-.hero-surface {
-  position: relative;
-  overflow: hidden;
-}
-
-.hero-surface::before,
-.hero-surface::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  border-radius: 9999px;
-  filter: blur(64px);
-}
-
-.hero-surface::before {
-  inset-block-start: -6rem;
-  inset-inline-end: -4rem;
-  width: 20rem;
-  height: 20rem;
-  background-color: color-mix(in oklab, var(--color-accent-500) 18%, transparent);
-}
-
-.hero-surface::after {
-  inset-block-end: -8rem;
-  inset-inline-start: 30%;
-  width: 18rem;
-  height: 18rem;
-  background-color: color-mix(in oklab, var(--color-accent-500) 10%, transparent);
-}
+/* 头部卡片不再带模糊光晕：装饰交给表面层次（页面 / 卡片 / 内嵌）与发丝边。 */
 
 /* 列表里的「已读」标记：由 ReadStateSync 按 localStorage 写入 data-read。 */
 [data-note-key] .read-flag {

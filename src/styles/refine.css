@@ -1,0 +1,118 @@
+/* 简约化覆盖层：在 theme.css / note.css / widgets.css 之后引入。
+ *
+ * 只做三件事，不改 BoardUI 源码：
+ *   1. 把表面收敛成三层——页面浅灰、卡片纯白、内嵌块回到页面色；
+ *   2. 卡片统一补一条发丝边，阴影与圆角调轻；
+ *   3. 少量全局细节（选区、滚动条）。
+ * 颜色仍走语义 token，组件不用改类名。 */
+
+:root {
+  /* ---- 表面：页面 / 卡片 / 内嵌 ---- */
+  --color-background-full: #f6f6f7;
+  --color-background-primary-default: #ffffff;
+  --color-background-primary-hover: #f3f3f5;
+  --color-background-primary-active: #eaeaee;
+  --color-background-secondary-default: #ffffff;
+  --color-background-secondary-hover: #f3f3f5;
+  --color-background-inner-default: #f6f6f7;
+  --color-background-tertiary-default: #efeff1;
+  --color-background-tertiary-hover: #e5e5e9;
+
+  /* ---- 描边 ---- */
+  --color-separator-border: #e9e9ec;
+  --color-border-button-default: #e4e4e8;
+  --color-border-button-hover: #d3d3d9;
+  --color-border-button-active: #c4c4cc;
+
+  /* ---- 落在白卡上的小控件 ---- */
+  --color-stat-card-icon-background: #efeff1;
+  --color-kbd-background: #e9e9ec;
+  --color-segmented-control-background: #efeff1;
+  --color-theme-toggle-sidebar-background: #efeff1;
+  --color-badge-neutral-background: #efeff1;
+  --color-chart-track: #e9e9ec;
+
+  /* 代码区底色：浅色不再用 Shiki 内联写的纯白，落到第三层表面（比页面深一档，肉眼可见）
+   * 头部再深一档，浅色 / 深色下都是「头部比正文深」。 */
+  --color-note-code-background: var(--color-background-tertiary-default);
+  --color-note-code-head-background: var(--color-background-tertiary-hover);
+
+  /* ghost 按钮：去掉浅蓝底，改成透明 + 灰阶悬停，和单色体系一致 */
+  --color-button-ghost-background: transparent;
+  --color-button-ghost-hover: #f3f3f5;
+  --color-button-ghost-active: #efeff1;
+  --color-button-ghost-disabled: transparent;
+  --color-button-ghost-foreground: var(--color-text-secondary);
+  --color-button-ghost-disabled-foreground: var(--color-text-tertiary);
+
+  /* ---- 圆角与阴影：更克制 ---- */
+  --radius-3xl: 1.25rem;
+  --shadow-card: 0 1px 2px 0 rgb(17 17 26 / 0.04);
+  --shadow-sm: 0 1px 2px 0 rgb(17 17 26 / 0.04), 0 1px 3px 0 rgb(17 17 26 / 0.06);
+  --shadow-md: 0 2px 4px -2px rgb(17 17 26 / 0.06), 0 8px 16px -8px rgb(17 17 26 / 0.10);
+  --shadow-sidebar:
+    0 1px 2px 0 rgb(17 17 26 / 0.03),
+    0 12px 32px -20px rgb(17 17 26 / 0.18);
+}
+
+.dark {
+  --color-background-full: #0b0b0c;
+  --color-background-primary-default: #1b1b1e;
+  --color-background-primary-hover: #232327;
+  --color-background-primary-active: #1b1b1e;
+  --color-background-secondary-default: #141416;
+  --color-background-secondary-hover: #1c1c1f;
+  --color-background-inner-default: #0f0f11;
+  --color-background-tertiary-default: #1f1f23;
+  --color-background-tertiary-hover: #28282d;
+
+  --color-separator-border: #242428;
+  --color-border-button-default: #2b2b30;
+  --color-border-button-hover: #3a3a41;
+  --color-border-button-active: #333338;
+
+  --color-stat-card-icon-background: #1f1f23;
+  --color-kbd-background: #26262b;
+  --color-segmented-control-background: #0f0f11;
+  --color-theme-toggle-sidebar-background: #1f1f23;
+  --color-badge-neutral-background: #1f1f23;
+  --color-chart-track: #242428;
+
+  /* 与 Shiki github-dark 的底色一致，未高亮的代码块也用它 */
+  --color-note-code-background: #24292e;
+  --color-note-code-head-background: var(--color-background-tertiary-default);
+
+  --color-button-ghost-background: transparent;
+  --color-button-ghost-hover: #1c1c1f;
+  --color-button-ghost-active: #1f1f23;
+  --color-button-ghost-disabled: transparent;
+  --color-button-ghost-foreground: var(--color-text-secondary);
+  --color-button-ghost-disabled-foreground: var(--color-text-tertiary);
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.30);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.24), 0 1px 3px 0 rgb(0 0 0 / 0.20);
+  --shadow-md: 0 2px 4px -2px rgb(0 0 0 / 0.30), 0 8px 16px -8px rgb(0 0 0 / 0.40);
+  --shadow-sidebar:
+    0 1px 2px 0 rgb(0 0 0 / 0.30),
+    0 12px 32px -20px rgb(0 0 0 / 0.60);
+}
+
+/* 卡片统一发丝边：白卡落在浅灰页面上，只靠明度差立不住。
+ * 覆盖所有「圆角 + 次级背景」的卡片（含 BoardUI 的统计卡），组件源码不用动。 */
+.rounded-3xl.bg-background-secondary-default,
+.rounded-2xl.bg-background-secondary-default {
+  border: 1px solid var(--color-separator-border);
+}
+
+/* 选区：强调色的淡底，不抢正文。 */
+::selection {
+  background-color: color-mix(in oklab, var(--color-accent-500) 18%, transparent);
+}
+
+/* 滚动条：细、淡，不参与界面层次。 */
+@supports (scrollbar-width: thin) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-button-default) transparent;
+  }
+}

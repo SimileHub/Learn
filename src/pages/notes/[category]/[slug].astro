@@ -39,7 +39,7 @@ const minutes = readingMinutes(note)
 
   <div class="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_232px]">
     <article id="note-article" data-pagefind-body class="min-w-0 space-y-6">
-      <header class="hero-surface rounded-3xl bg-background-secondary-default p-6 sm:p-8">
+      <header class="rounded-3xl bg-background-secondary-default p-6 sm:p-8">
         <nav
           aria-label="面包屑"
           class="relative flex items-center gap-1.5 text-caption-1-medium text-text-tertiary"
@@ -70,7 +70,7 @@ const minutes = readingMinutes(note)
             {note.date && <Chip variant="caption" color="neutral">{note.date}</Chip>}
             <Chip variant="caption" color="neutral">约 {minutes} 分钟</Chip>
             {note.tags.map((tag) => (
-              <Chip variant="caption" color="soft">{tag}</Chip>
+              <Chip variant="caption" color="neutral">{tag}</Chip>
             ))}
           </div>
           <ReadToggle client:load noteKey={noteKey} />

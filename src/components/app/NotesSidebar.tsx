@@ -41,7 +41,7 @@ interface NotesSidebarProps {
 const ROW =
   'rounded-2lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring'
 
-const SELECTED = 'bg-linear-to-b from-accent-500 to-accent-600 text-white shadow-nav-selected'
+const SELECTED = 'bg-background-tertiary-default text-text-primary'
 const IDLE = 'text-text-secondary hover:bg-background-secondary-hover'
 
 type IconComponent = ComponentType<{
@@ -86,7 +86,7 @@ function NavRow({
     >
       <span className="flex min-w-0 items-center gap-2">
         <Icon
-          className={cx('size-5 shrink-0', selected ? 'text-white' : 'text-foreground-icon-secondary')}
+          className={cx('size-5 shrink-0', selected ? 'text-accent-500' : 'text-foreground-icon-secondary')}
           aria-hidden
         />
         <span className="truncate text-body-medium">{label}</span>
@@ -118,18 +118,15 @@ function CategoryRow({
       className={cx('flex w-full items-center justify-between gap-2 overflow-hidden p-2', ROW, selected ? SELECTED : IDLE)}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <CategoryBadge index={group.index ?? 0} accent={group.accent} inverted={selected} />
+        <CategoryBadge index={group.index ?? 0} accent={group.accent} />
         <span className="truncate text-body-medium">{group.title}</span>
       </span>
       <span
-        className={cx(
-          'shrink-0 text-caption-1-medium tabular-nums',
-          selected ? 'text-white/80' : 'text-text-secondary',
-        )}
+        className="shrink-0 text-caption-1-medium text-text-secondary tabular-nums"
         title={`已读 ${read} / ${group.count}`}
       >
         {read}
-        <span className={cx(selected ? 'text-white/55' : 'text-text-tertiary')}>/{group.count}</span>
+        <span className="text-text-tertiary">/{group.count}</span>
       </span>
     </a>
   )
@@ -175,7 +172,7 @@ export function NotesSidebar({
   return (
     <nav
       aria-label="主导航"
-      className="flex h-full min-h-0 flex-col rounded-3xl border border-border-button-white bg-background-secondary-default p-[5px] shadow-sidebar"
+      className="flex h-full min-h-0 flex-col rounded-3xl bg-background-secondary-default p-1.5 shadow-sidebar"
     >
       <div className="flex min-h-0 flex-1 flex-col px-2 pt-2">
         <a href={`${base}/`} onClick={onNavigate} className={cx('flex items-center gap-2.5 p-2', ROW)}>
@@ -285,7 +282,7 @@ export function NotesSidebar({
                                 'flex w-full items-center gap-2 py-[5px] pe-2 ps-11 text-body-2-medium',
                                 ROW,
                                 current
-                                  ? 'bg-background-secondary-hover text-text-primary'
+                                  ? 'bg-background-tertiary-default text-text-primary'
                                   : 'text-text-secondary hover:bg-background-secondary-hover',
                               )}
                             >

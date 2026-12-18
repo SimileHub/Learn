@@ -17,7 +17,7 @@ const groups = categoryIds.map((id, index) => ({
   latest: notesOf(id).slice(0, 3),
 }))
 
-/** 阅读顺序：分类顺序 → 分类内的 order。「继续学习」按这个顺序挑第一篇没读的。 */
+/** 阅读顺序：分类顺序 → 分类内的 order。「今天」卡片的当前笔记按这个顺序挑第一篇没读的。 */
 const readingOrder: HomeNote[] = groups.flatMap((group) =>
   notesOf(group.id).map((note) => ({
     key: `${note.category}/${note.slug}`,

@@ -106,7 +106,7 @@ html[data-font-size='lg'] .note-prose {
   padding: 0.75rem 1rem;
   border-left: 3px solid var(--color-accent-500);
   border-radius: 0 0.75rem 0.75rem 0;
-  background: var(--color-background-secondary-default);
+  background: var(--color-background-tertiary-default);
   color: var(--color-text-secondary);
 }
 
@@ -145,7 +145,7 @@ html[data-font-size='lg'] .note-prose {
   gap: 0.75rem;
   padding: 0.375rem 0.5rem 0.375rem 0.875rem;
   border-bottom: 1px solid var(--color-separator-border);
-  background: var(--color-background-tertiary-default);
+  background: var(--color-note-code-head-background);
 }
 
 .note-prose .code-block-lang {
@@ -188,7 +188,12 @@ html[data-font-size='lg'] .note-prose {
   font-size: 0.875em;
   line-height: 1.7;
   tab-size: 4;
-  background: var(--color-background-secondary-default);
+  background: var(--color-note-code-background);
+}
+
+/* Shiki 把浅色底色写成内联 background-color:#fff，这里统一收到代码区 token。 */
+.note-prose pre.shiki {
+  background-color: var(--color-note-code-background) !important;
 }
 
 .note-prose pre code {
@@ -231,7 +236,7 @@ html[data-font-size='lg'] .note-prose {
   margin: 1.25rem 0;
   padding: 0.75rem 1rem;
   border-radius: 0.875rem;
-  background: var(--color-background-secondary-default);
+  background: var(--color-background-tertiary-default);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -252,6 +257,6 @@ html[data-font-size='lg'] .note-prose {
 }
 
 .note-prose th {
-  background: var(--color-background-secondary-default);
+  background: var(--color-background-tertiary-default);
   font-weight: 600;
 }

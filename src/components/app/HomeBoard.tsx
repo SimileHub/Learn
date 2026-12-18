@@ -8,7 +8,6 @@ import {
   RiCloseLine,
   RiFireLine,
   RiStackLine,
-  RiTimeLine,
 } from '@remixicon/react'
 import { StatCards, type Stat } from '@/components/application/dashboard/stat-cards'
 import { Button } from '@/components/base/buttons/button'
@@ -105,7 +104,7 @@ function GoalRing({ done, total }: { done: number; total: number }) {
 }
 
 /**
- * 首页上半部分：问候与今日计划圆环、指标行、继续学习、今日计划、打卡记录。
+ * 首页上半部分：问候与今日计划圆环、指标行、「今天」卡片（当前笔记 + 今日计划 + 接下来读）、打卡记录。
  * 笔记数据在构建时传入并由 React 在服务端渲染成 HTML；计划、打卡与已读状态来自浏览器本地。
  */
 export function HomeBoard({ notes, categories, base }: HomeBoardProps) {
@@ -125,7 +124,6 @@ export function HomeBoard({ notes, categories, base }: HomeBoardProps) {
   const doneCount = items.filter((item) => item.done).length
   const notesByKey = new Map(notes.map((note) => [note.key, note]))
   const planned = new Set(items.map((item) => item.noteKey).filter((key): key is string => Boolean(key)))
-  const suggestions = notes.filter((note) => !state.read[note.key] && !planned.has(note.key)).slice(0, 3)
   const current = notes.find((note) => !state.read[note.key]) ?? notes[0]
   const next = notes
     .filter((note) => !state.read[note.key] && note.key !== current?.key)
@@ -178,14 +176,14 @@ export function HomeBoard({ notes, categories, base }: HomeBoardProps) {
   ]
 
   const secondaryLink = cx(
-    'inline-flex h-9 items-center gap-1 rounded-2lg bg-background-primary-default px-3 text-body-medium text-accent-500 shadow-card',
-    'transition-colors hover:bg-background-primary-hover',
+    'inline-flex h-9 items-center gap-1 rounded-2lg bg-background-inner-default px-3 text-body-medium text-accent-500',
+    'transition-colors hover:bg-background-tertiary-default',
     'outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
   )
 
   return (
     <div className="space-y-6">
-      <section className="hero-surface rounded-3xl bg-background-secondary-default p-6 sm:p-8 lg:p-10">
+      <section className="rounded-3xl bg-background-secondary-default p-6 sm:p-8 lg:p-10">
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="text-caption-1-medium text-text-tertiary">{today ? formatFullDay(today) : ' '}</p>
@@ -228,218 +226,179 @@ export function HomeBoard({ notes, categories, base }: HomeBoardProps) {
 
       <StatCards stats={stats} columns={4} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="flex flex-col rounded-3xl bg-background-secondary-default p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-title-2-semibold text-text-primary">继续学习</h2>
-            <a href={`${base}/search/`} className="text-body-2-regular text-text-tertiary hover:text-text-primary">
-              全部笔记
-            </a>
-          </div>
+      <section className="rounded-3xl bg-background-secondary-default p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-title-2-semibold text-text-primary">今天</h2>
+          <a href={`${base}/search/`} className="text-body-2-regular text-text-tertiary hover:text-text-primary">
+            全部笔记
+          </a>
+        </div>
+
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           {current ? (
-            <div className="mt-4 rounded-2xl bg-background-inner-default p-5 shadow-card">
-              <div className="flex items-center gap-2.5">
+            <div className="min-w-0 self-start rounded-2xl bg-background-inner-default p-5">
+              <div className="flex items-center gap-2 text-caption-1-medium text-text-tertiary">
                 <CategoryBadge index={current.categoryIndex} accent={current.accent} />
-                <span className="truncate text-caption-1-medium text-text-tertiary">{current.categoryTitle}</span>
+                <span className="truncate">{current.categoryTitle}</span>
+                <span aria-hidden="true">·</span>
+                <span className="shrink-0">约 {current.minutes} 分钟</span>
               </div>
               <h3 className="mt-3 text-title-1-semibold text-text-primary">{current.title}</h3>
               {current.summary && (
-                <p className="mt-2 text-body-regular text-text-secondary">{current.summary}</p>
+                <p className="mt-2 line-clamp-2 text-body-regular text-text-secondary">{current.summary}</p>
               )}
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <a
-                  href={current.href}
-                  className={cx(
-                    'inline-flex h-9 items-center gap-1 rounded-2lg bg-linear-to-b from-accent-500 to-accent-600 px-3 text-body-medium text-white',
-                    'transition-opacity hover:opacity-90',
-                    'outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring',
-                  )}
-                >
-                  开始阅读
-                  <RiArrowRightLine className="size-4 shrink-0" aria-hidden />
-                </a>
-                <span className="flex items-center gap-1 text-caption-1-regular text-text-tertiary">
-                  <RiTimeLine className="size-3.5" aria-hidden />
-                  约 {current.minutes} 分钟
-                </span>
+              <a
+                href={current.href}
+                className={cx(
+                  'mt-4 inline-flex h-9 items-center gap-1 rounded-2lg bg-linear-to-b from-accent-500 to-accent-600 px-3 text-body-medium text-white',
+                  'transition-opacity hover:opacity-90',
+                  'outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring',
+                )}
+              >
+                开始阅读
+                <RiArrowRightLine className="size-4 shrink-0" aria-hidden />
+              </a>
+            </div>
+          ) : (
+            <p className="min-w-0 self-start text-body-regular text-text-tertiary">还没有笔记。</p>
+          )}
+
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-title-3-semibold text-text-primary">今日计划</h3>
+              <span className="text-caption-1-regular text-text-tertiary tabular-nums">
+                已完成 {doneCount} / {items.length}
+              </span>
+            </div>
+
+            <form
+              className="mt-3 flex items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (!today) return
+                addPlanItem(draft, undefined, today)
+                setDraft('')
+              }}
+            >
+              <Input
+                aria-label="新增计划"
+                placeholder="今天要做什么？"
+                value={draft}
+                onChange={(value) => setDraft(value)}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="medium"
+                iconOnly
+                leadingIcon={RiAddLine}
+                aria-label="添加计划"
+                disabled={!ready || !draft.trim()}
+              />
+            </form>
+
+            {items.length > 0 ? (
+              <ul className="mt-3 space-y-1">
+                {items.map((item) => {
+                  const note = item.noteKey ? notesByKey.get(item.noteKey) : undefined
+                  return (
+                    <li
+                      key={item.id}
+                      className="-mx-2 flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 hover:bg-background-secondary-hover"
+                    >
+                      <Checkbox
+                        size="sm"
+                        isSelected={item.done}
+                        onChange={() => today && togglePlanItem(item.id, today)}
+                        className="min-w-0"
+                      >
+                        <span className={cx('text-body-regular', item.done ? 'text-text-tertiary line-through' : 'text-text-primary')}>
+                          {item.text}
+                        </span>
+                      </Checkbox>
+                      <span className="flex shrink-0 items-center gap-1">
+                        {note && (
+                          <a
+                            href={note.href}
+                            aria-label={`打开笔记 ${note.title}`}
+                            title="打开笔记"
+                            className="flex size-7 items-center justify-center rounded-lg text-foreground-icon-tertiary transition-colors hover:bg-background-tertiary-default hover:text-text-primary"
+                          >
+                            <RiBookOpenLine className="size-4" aria-hidden />
+                          </a>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          iconOnly
+                          leadingIcon={RiCloseLine}
+                          aria-label={`删除计划 ${item.text}`}
+                          onClick={() => today && removePlanItem(item.id, today)}
+                        />
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="mt-3 text-body-regular text-text-tertiary">还没有计划。写一条，或从下面挑一篇加入。</p>
+            )}
+
+            <div className="mt-auto pt-5" data-pagefind-ignore>
+              <div className="border-t border-separator-border pt-4">
+                <ProgressBar
+                  label="本周目标"
+                  value={week}
+                  maxValue={Math.max(1, state.goal)}
+                  valueLabel={`${week} / ${state.goal} 天`}
+                  size="md"
+                />
               </div>
             </div>
-          ) : (
-            <p className="mt-4 text-body-regular text-text-tertiary">还没有笔记。</p>
-          )}
-
-          {next.length > 0 && (
-            <div className="mt-5">
-              <p className="text-caption-1-semibold text-text-tertiary">接下来读</p>
-              <ul className="mt-2 space-y-1.5">
-                {next.map((note) => (
-                  <li key={note.key}>
-                    <a
-                      href={note.href}
-                      className="group flex w-full items-center gap-3 rounded-2xl bg-background-inner-default p-2.5 shadow-card transition-colors outline-none hover:bg-background-tertiary-default focus-visible:ring-2 focus-visible:ring-border-focus-ring"
-                    >
-                      <CategoryBadge index={note.categoryIndex} accent={note.accent} className="size-6" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body-2-medium text-text-primary">{note.title}</span>
-                        <span className="block truncate text-caption-2-regular text-text-tertiary">
-                          {note.categoryTitle} · 约 {note.minutes} 分钟
-                        </span>
-                      </span>
-                      <RiArrowRightLine
-                        className="size-4 shrink-0 text-foreground-icon-tertiary transition-transform group-hover:translate-x-0.5"
-                        aria-hidden
-                      />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="mt-auto pt-5" data-pagefind-ignore>
-            <ProgressBar
-              label="已读进度"
-              value={read}
-              maxValue={Math.max(1, notes.length)}
-              valueLabel={`${read} / ${notes.length} 篇`}
-              size="md"
-            />
           </div>
-        </section>
+        </div>
 
-        <section className="flex flex-col rounded-3xl bg-background-secondary-default p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-title-2-semibold text-text-primary">今日计划</h2>
-            <span className="text-caption-1-regular text-text-tertiary tabular-nums">
-              已完成 {doneCount} / {items.length}
-            </span>
-          </div>
-
-          <form
-            className="mt-4 flex items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!today) return
-              addPlanItem(draft, undefined, today)
-              setDraft('')
-            }}
-          >
-            <Input
-              aria-label="新增计划"
-              placeholder="今天要做什么？"
-              value={draft}
-              onChange={(value) => setDraft(value)}
-              className="min-w-0 flex-1"
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              size="medium"
-              iconOnly
-              leadingIcon={RiAddLine}
-              aria-label="添加计划"
-              disabled={!ready || !draft.trim()}
-            />
-          </form>
-
-          {items.length > 0 ? (
-            <ul className="mt-3 space-y-1">
-              {items.map((item) => {
-                const note = item.noteKey ? notesByKey.get(item.noteKey) : undefined
-                return (
-                  <li
-                    key={item.id}
-                    className="flex items-center justify-between gap-2 rounded-2lg px-1 py-1 hover:bg-background-secondary-hover"
+        {next.length > 0 && (
+          <div className="mt-5 border-t border-separator-border pt-4">
+            <p className="text-caption-1-semibold text-text-tertiary">接下来读</p>
+            <ul className="mt-1 divide-y divide-separator-border">
+              {next.map((note) => (
+                <li
+                  key={note.key}
+                  className="group -mx-2 flex items-center gap-1 rounded-xl px-2 transition-colors hover:bg-background-secondary-hover"
+                >
+                  <a
+                    href={note.href}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   >
-                    <Checkbox
-                      size="sm"
-                      isSelected={item.done}
-                      onChange={() => today && togglePlanItem(item.id, today)}
-                      className="min-w-0"
-                    >
-                      <span className={cx('text-body-regular', item.done ? 'text-text-tertiary line-through' : 'text-text-primary')}>
-                        {item.text}
-                      </span>
-                    </Checkbox>
-                    <span className="flex shrink-0 items-center gap-1">
-                      {note && (
-                        <a
-                          href={note.href}
-                          aria-label={`打开笔记 ${note.title}`}
-                          title="打开笔记"
-                          className="flex size-7 items-center justify-center rounded-lg text-foreground-icon-tertiary transition-colors hover:bg-background-tertiary-default hover:text-text-primary"
-                        >
-                          <RiBookOpenLine className="size-4" aria-hidden />
-                        </a>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        iconOnly
-                        leadingIcon={RiCloseLine}
-                        aria-label={`删除计划 ${item.text}`}
-                        onClick={() => today && removePlanItem(item.id, today)}
-                      />
+                    <CategoryBadge index={note.categoryIndex} accent={note.accent} className="size-6" />
+                    <span className="min-w-0 flex-1 truncate text-body-2-medium text-text-primary">{note.title}</span>
+                    <span className="shrink-0 text-caption-1-regular text-text-tertiary">
+                      {note.categoryTitle} · {note.minutes} 分钟
                     </span>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <p className="mt-3 text-body-regular text-text-tertiary">
-              还没有计划。写一条今天想完成的事，或者从下面挑一篇没读的笔记。
-            </p>
-          )}
-
-          {suggestions.length > 0 && (
-            <div className="mt-4 border-t border-separator-border pt-3">
-              <p className="text-caption-1-semibold text-text-tertiary">没读的笔记</p>
-              <ul className="mt-2 space-y-1.5">
-                {suggestions.map((note) => (
-                  <li key={note.key}>
+                    <RiArrowRightLine
+                      className="size-4 shrink-0 text-foreground-icon-tertiary transition-transform group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </a>
+                  {!planned.has(note.key) && (
                     <button
                       type="button"
                       onClick={() => today && addPlanItem(note.title, note.key, today)}
-                      className="group flex w-full items-center gap-2.5 rounded-2xl bg-background-inner-default p-2.5 text-start shadow-card transition-colors outline-none hover:bg-background-tertiary-default focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                      aria-label={`把「${note.title}」加入今日计划`}
+                      title="加入今日计划"
+                      className="flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground-icon-tertiary transition-colors outline-none hover:bg-background-tertiary-default hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     >
-                      <CategoryBadge index={note.categoryIndex} accent={note.accent} className="size-6" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body-2-medium text-text-primary">{note.title}</span>
-                        <span className="block truncate text-caption-2-regular text-text-tertiary">
-                          {note.categoryTitle} · 约 {note.minutes} 分钟
-                        </span>
-                      </span>
-                      <RiAddLine
-                        className="size-4 shrink-0 text-foreground-icon-tertiary transition-transform group-hover:scale-110"
-                        aria-hidden
-                      />
+                      <RiAddLine className="size-4" aria-hidden />
                     </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="mt-auto pt-5" data-pagefind-ignore>
-            <div className="border-t border-separator-border pt-4">
-              <ProgressBar
-                label="本周目标"
-                value={week}
-                maxValue={Math.max(1, state.goal)}
-                valueLabel={`${week} / ${state.goal} 天`}
-                size="md"
-              />
-              <a
-                href={`${base}/checkin/`}
-                className="mt-3 inline-flex items-center gap-1 text-body-2-regular text-text-tertiary transition-colors hover:text-text-primary"
-              >
-                去打卡页看日历
-                <RiArrowRightLine className="size-3.5 shrink-0" aria-hidden />
-              </a>
-            </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
-      </div>
+        )}
+      </section>
 
       <section className="rounded-3xl bg-background-secondary-default p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">

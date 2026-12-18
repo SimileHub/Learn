@@ -37,7 +37,7 @@ const groups = categoryIds.map((id, index) => ({
       </div>
       <div class="mt-4 grid gap-3 sm:grid-cols-3">
         {GUIDE.steps.map((step, index) => (
-          <div class="rounded-2xl bg-background-primary-default p-4 shadow-card">
+          <div class="rounded-2xl bg-background-inner-default p-4">
             <span class="font-mono text-caption-1-semibold text-text-tertiary">0{index + 1}</span>
             <p class="mt-1 text-body-semibold text-text-primary">{step.title}</p>
             <p class="mt-1 text-body-regular text-text-secondary">{step.body}</p>
@@ -51,7 +51,7 @@ const groups = categoryIds.map((id, index) => ({
       <p class="mt-1 text-body-regular text-text-secondary">这六条对所有技术栈都适用。</p>
       <ol class="mt-4 grid gap-3 md:grid-cols-2">
         {GUIDE.principles.map((principle, index) => (
-          <li class="flex gap-3 rounded-2xl bg-background-primary-default p-4 shadow-card">
+          <li class="flex gap-3 rounded-2xl bg-background-inner-default p-4">
             <span
               class="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-secondary-default text-caption-1-semibold text-text-secondary"
             >
@@ -68,7 +68,7 @@ const groups = categoryIds.map((id, index) => ({
 
     <section class="rounded-3xl bg-background-secondary-default p-5">
       <h2 class="text-title-3-semibold text-text-primary">卡壳时先看这里</h2>
-      <div class="mt-4 overflow-x-auto rounded-2xl bg-background-primary-default shadow-card">
+      <div class="mt-4 overflow-x-auto rounded-2xl bg-background-inner-default">
         <table class="w-full border-collapse">
           <caption class="sr-only">常见卡壳场景与先检查什么</caption>
           <thead>
@@ -98,7 +98,7 @@ const groups = categoryIds.map((id, index) => ({
           <li>
             <a
               href={`${base}/notes/${group.id}/`}
-              class="flex items-start gap-3 rounded-2xl bg-background-primary-default p-3.5 shadow-card transition-colors outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+              class="flex items-start gap-3 rounded-2xl bg-background-inner-default p-3.5 transition-colors outline-none hover:bg-background-tertiary-default focus-visible:ring-2 focus-visible:ring-border-focus-ring"
             >
               <CategoryBadge index={group.index} accent={group.accent} />
               <span class="min-w-0">
